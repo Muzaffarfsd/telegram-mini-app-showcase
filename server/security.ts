@@ -95,6 +95,15 @@ export function inlineScriptHashes(html: string): string[] {
   return Array.from(hashes);
 }
 
+const SITE_FRAME_ANCESTORS = [
+  'https://web4tg.com',
+  'https://www.web4tg.com',
+  ...(process.env.EXTRA_FRAME_ANCESTORS || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(origin => /^https:\/\/[a-z0-9.-]+$/i.test(origin)),
+];
+
 export function contentSecurityDirectives(indexPath: string, production = process.env.NODE_ENV === 'production') {
   // Hash only the trusted build's exact bootstrap scripts; arbitrary inline JS remains blocked.
   const hashes = fs.existsSync(indexPath) ? inlineScriptHashes(fs.readFileSync(indexPath, 'utf8')) : [];
@@ -111,7 +120,9 @@ export function contentSecurityDirectives(indexPath: string, production = proces
     // GLTFLoader reads embedded model textures via local blob URLs.
     connectSrc: production ? ["'self'", 'blob:', 'https://*.ingest.sentry.io', 'https://*.ingest.us.sentry.io', 'https://*.ingest.de.sentry.io', 'https://prod.spline.design', 'https://api.stripe.com', 'https://m.stripe.network'] : ["'self'", 'blob:', 'https:', 'ws:', 'wss:'],
     frameSrc: ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://prod.spline.design', 'https://my.spline.design', 'https://js.stripe.com', 'https://hooks.stripe.com'],
-    frameAncestors: production ? ["'self'", 'https://web.telegram.org', 'https://*.telegram.org'] : ["'self'", 'http://localhost:*', 'http://127.0.0.1:*'],
+    // web4tg.com embeds live demos inside its 3D phone. Extra exact origins (e.g. the
+    // site's staging domain) come from EXTRA_FRAME_ANCESTORS (comma-separated https origins).
+    frameAncestors: production ? ["'self'", 'https://web.telegram.org', 'https://*.telegram.org', ...SITE_FRAME_ANCESTORS] : ["'self'", 'http://localhost:*', 'http://127.0.0.1:*'],
     workerSrc: ["'self'", 'blob:'],
     objectSrc: ["'none'"],
     baseUri: ["'none'"],
