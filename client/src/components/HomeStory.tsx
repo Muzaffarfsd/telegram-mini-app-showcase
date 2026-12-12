@@ -1,97 +1,119 @@
 import { useState } from 'react';
-import { StudioContactLink } from './StudioContactLink';
-import { HomeArtwork } from './HomeArtwork';
-import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, RotateCcw } from 'lucide-react';
 import { useHaptic } from '../hooks/useHaptic';
-import flowerCover from '../assets/showcase-art/flower-store.webp';
-import salonCover from '../assets/showcase-art/lumi-studio.webp';
-import flowerMini from '../assets/showcase-art/flower-store.preview.webp?inline';
-import salonMini from '../assets/showcase-art/lumi-studio.preview.webp?inline';
+import { basePrice, contactFor, openContact, type Scenario } from './homeScenarios';
+import { showcaseActions } from '../data/showcaseActions';
+import { demoShareEntries, type DemoShareId } from '@shared/demoShare';
+import telegram from '../assets/telegram-logo.svg';
 import './HomeStory.css';
 
-const journeyPreviews = import.meta.glob<string>('../assets/journey-preview/*.webp', { eager: true, import: 'default', query: '?inline' });
+type Props = {
+  entry: Scenario;
+  lang: 0 | 1;
+  navigate: (section: string) => void;
+  openDemo: (id: string) => void;
+};
 
-interface Props { ru: boolean; onNavigate: (section: string) => void; onOpenDemo: (id: string) => void }
+const art = import.meta.glob<string>(['../assets/showcase-art/*.webp','!../assets/showcase-art/*.preview.webp'], { eager:true, import:'default', query:'?no-inline' });
+const related: Record<string, DemoShareId[]> = {
+  'takt-coffee': ['flower-store', 'nike-sneakers', 'lumi-studio', 'apple-store'],
+  'muraka-fashion': ['women-fashion', 'nike-sneakers', 'apple-store', 'flower-store'],
+  'lumi-studio': ['medical-center', 'skincare-aura', 'flower-store', 'jewelry-store'],
+  'opt-market': ['china-buyer', 'apple-store', 'takt-coffee', 'muraka-fashion'],
+};
 
-export default function HomeStory({ ru, onNavigate, onOpenDemo }: Props) {
-  const [step, setStep] = useState(0);
+function Sample({entry, lang}: Pick<Props, 'entry' | 'lang'>) {
+  const ru = lang === 0;
+  const [choice, setChoice] = useState(entry.id === 'muraka-fashion' ? 1 : 0);
+  const [staff, setStaff] = useState(false);
+  const [done, setDone] = useState(false);
   const haptic = useHaptic();
-  const path = ru ? [
-    { tab: 'Каталог', title: 'Сначала — выбор.', text: 'Покупатель открывает ассортимент, ищет нужное и сравнивает варианты.', image: '/home-story/journey-catalog-v2.webp', alt: 'Композиция с каталогом товаров демонстрационного магазина' },
-    { tab: 'Товар', title: 'Затем — детали.', text: 'Фотографии, описание и размеры помогают определиться с покупкой.', image: '/home-story/journey-product-v2.webp', alt: 'Композиция с карточкой товара демонстрационного магазина' },
-    { tab: 'Корзина', title: 'И наконец — заказ.', text: 'Выбранные товары собираются в корзину для оформления заказа.', image: '/home-story/journey-cart-v2.webp', alt: 'Композиция с корзиной демонстрационного магазина' },
-  ] : [
-    { tab: 'Catalog', title: 'First, discover.', text: 'Customers browse the collection, search and compare options.', image: '/home-story/journey-catalog-v2.webp', alt: 'Composition featuring a demonstration store catalog' },
-    { tab: 'Product', title: 'Then, the details.', text: 'Photos, descriptions and sizes help customers choose.', image: '/home-story/journey-product-v2.webp', alt: 'Composition featuring a demonstration product page' },
-    { tab: 'Cart', title: 'Finally, order.', text: 'Selected items come together in a cart, ready for checkout.', image: '/home-story/journey-cart-v2.webp', alt: 'Composition featuring a demonstration shopping cart' },
-  ];
-  const stages = ru ? [
-    { title: 'Знакомимся', text: 'Обсуждаем бизнес, клиентов и задачу, которую должно решить приложение.' },
-    { title: 'Согласуем', text: 'Определяем сценарии, состав функций, стоимость и сроки проекта.' },
-    { title: 'Создаём', text: 'Проектируем интерфейс, разрабатываем приложение и проверяем основные сценарии.' },
-    { title: 'Запускаем', text: 'Готовим приложение к работе и отдельно обсуждаем дальнейшее сопровождение.' },
-  ] : [
-    { title: 'Discover', text: 'We discuss your business, customers and what the app needs to do.' },
-    { title: 'Agree', text: 'We define the journeys, scope, cost and timeline for your project.' },
-    { title: 'Create', text: 'We design the experience, build the app and check its key journeys.' },
-    { title: 'Launch', text: 'We prepare the app for use and discuss ongoing support separately.' },
-  ];
-  const faqs = ru ? [
-    { q: 'От чего зависит стоимость?', a: 'Ориентировочную стоимость можно посмотреть в разделе заказа. Итог зависит от функций, сложности и интеграций и согласуется после обсуждения.' },
-    { q: 'Что нужно для начала?', a: 'Расскажите о бизнесе, товарах или услугах и о том, что должен делать клиент. Если есть фотографии и примеры, они помогут обсудить детали.' },
-    { q: 'Сколько времени займёт разработка?', a: 'Срок зависит от состава проекта. Согласуем его после обсуждения задачи и необходимых функций.' },
-    { q: 'Что будет после запуска?', a: 'Обсудим дальнейшее развитие и сопровождение. Его состав и условия согласуются отдельно.' },
-  ] : [
-    { q: 'What determines the cost?', a: 'You can see a preliminary estimate in the order section. The final cost depends on features, complexity and integrations and is agreed after discussion.' },
-    { q: 'What do we need to start?', a: 'Tell us about your business, products or services and what customers should be able to do. Photos and examples help us discuss the details.' },
-    { q: 'How long will development take?', a: 'The timeline depends on the scope. We agree on it after discussing your needs and the required features.' },
-    { q: 'What happens after launch?', a: 'We can discuss further improvements and support. Its scope and terms are agreed separately.' },
-  ];
-  const selected = path[step];
-  const changeStep = (index: number) => { if (index !== step) { haptic.light(); setStep(index); } };
-  const navigate = (section: string) => { haptic.light(); onNavigate(section); };
+  const booking = entry.id === 'lumi-studio';
+  const sum = (entry.prices[choice] ?? entry.prices[0]).toLocaleString(ru?'ru-RU':'en-US');
+  const role = (value: boolean) => { if (staff !== value) {setStaff(value);haptic.light();} };
+  const select = (i: number) => { if (i !== choice) { setChoice(i);setDone(false);haptic.light(); } };
+  const progress = () => {
+    haptic.light();
+    if (done) {setDone(false);setStaff(false);return}
+    if (staff) setDone(true);
+    setStaff(!staff);
+  };
+  return <section className="sh-sample" data-testid="home-story-content" aria-labelledby="sample-title">
+    <div className="sh-sample-intro">
+      <span className="sh-kicker">{ru?'Попробуйте на примере':'Try an example'}</span>
+      <h2 id="sample-title">{booking ? (ru?'Одна запись.':'One booking.') : (ru?'Один заказ.':'One order.')} <span>{ru?'Два экрана.':'Two screens.'}</span></h2>
+      <p>{entry.benefit[lang]}</p>
+    </div>
+    <div className="sh-receipt">
+      <div className="sh-roles" role="group" aria-label={ru?'Чей экран показать':'Select a view'}>
+        <button type="button" aria-pressed={!staff} onClick={()=>role(false)}>{ru?'Клиент':'Customer'}</button>
+        <button type="button" aria-pressed={staff} onClick={()=>role(true)}>{entry.merchant[lang]}</button>
+      </div>
+      <div className="sh-example">
+        <div className="sh-product">
+          <div className="sh-product-image"><img src={entry.productImage} alt="" loading="lazy" decoding="async" /></div>
+          <div><h3>{entry.item[lang]}</h3><p>{entry.detail[lang]}</p></div>
+        </div>
+        <div aria-live="polite">
+          {staff ? <div className="sh-summary"><span>{entry.field[lang]}</span><b>{entry.options[choice][lang]}</b></div> :
+          <div className="sh-options" role="group" aria-label={entry.field[lang]}>
+            <span>{entry.field[lang]}</span>
+            <div>{entry.options.map((opt,i)=><button type="button" key={opt[0]} aria-pressed={choice===i} onClick={()=>select(i)}>{opt[lang]}</button>)}</div>
+          </div>}
+          <div className="sh-sum"><span>{done?<><Check size={18}/>{entry.status[lang]}</>:staff?(booking?(ru?'Новая запись':'New booking'):(ru?'Новый заказ':'New order')):(ru?'Итого':'Total')}</span><strong>{sum} {entry.currency==='сом'&&!ru?'KGS':entry.currency}</strong></div>
+        </div>
+        <button type="button" className="studio-primary" data-testid="home-example-next" onClick={progress}>
+          {done ? (ru?'Повторить пример':'Restart example') : staff ? entry.action[lang] :
+            ru ? 'Что увидит ' + entry.merchant[0].toLowerCase() + '?' : 'View as ' + entry.merchant[1].toLowerCase()}
+          {done?<RotateCcw size={17}/>:<ArrowRight size={18}/>}
+        </button>
+        <small>{ru?'Пример без отправки и оплаты':'Preview only. No data sent or payments made.'}</small>
+      </div>
+    </div>
+  </section>;
+}
 
-  return <div className="hs-content" data-testid="home-story-content">
-    <section className="hs-journey" aria-labelledby="hs-journey-title">
-      <h2 id="hs-journey-title">{ru ? 'Как покупает клиент' : 'How customers shop'}</h2>
-      <div className="hs-demo">
-        <div className="hs-demo__tabs" role="group" aria-label={ru ? 'Этап покупки' : 'Shopping step'}>
-          {path.map((item, index) => <button type="button" key={item.tab} aria-pressed={index === step} onClick={() => changeStep(index)}>{item.tab}</button>)}
-        </div>
-        <div className="hs-demo__stage">
-          <div className="hs-demo__copy" aria-live="polite"><h3>{selected.title}</h3><p>{selected.text}</p></div>
-          <HomeArtwork className="hs-demo__art" src={selected.image} alt={selected.alt} loading="lazy"
-            placeholder={journeyPreviews[selected.image.replace('/home-story/', '../assets/journey-preview/')]} />
-        </div>
+export default function HomeStory({ entry, lang, openDemo, navigate }: Props) {
+  const ru = lang === 0;
+  const price = basePrice(entry);
+  const contact = contactFor(entry,lang);
+  const faq = ru ? [
+    ['Что нужно для старта?', 'Расскажите о бизнесе и о том, что должен сделать клиент в приложении. Можно начать с понравившегося проекта. Товары, фотографии и материалы обсудим вместе.'],
+    ['Как проходит разработка?', 'Сначала согласуем сценарии, стоимость и сроки. Затем покажем дизайн, соберём приложение и проверим путь клиента вместе с вами. После приёмки подготовим запуск в Telegram.'],
+    ['Что будет после запуска?', 'Поддержку можно выбрать отдельно. Обсудим размещение, обновления, резервные копии и изменения, которые понадобятся вашей команде.']
+  ] : [
+    ['What do we need to start?', 'Tell us about your business and what customers should be able to do. Start with a project you like. We can discuss products, photos and other materials together.'],
+    ['How does development work?', 'We agree on the key flows, price and timeline. Then we show you the design, build the app and test it together. After your review, we prepare the Telegram launch.'],
+    ['What happens after launch?', 'Support is optional. We can discuss hosting, updates, backups and any further changes you need.']
+  ];
+  return <div className="sh-story">
+    <Sample entry={entry} lang={lang}/>
+    <section className="sh-estimate" tabIndex={-1} id="home-estimate" aria-labelledby="estimate-title">
+      <div>
+        <span className="sh-kicker">{ru?'Разработка приложения':'App development'} · {entry.tab[lang]}</span>
+        <h2 id="estimate-title">{price ? (ru?'от ':'From ') + price.toLocaleString(ru?'ru-RU':'en-US') + ' ₽' : (ru?'Рассчитаем под ваш бизнес':'Custom estimate')}</h2>
+        <p>{entry.scope[lang]}</p>
       </div>
-      <button type="button" className="hs-link" onClick={() => onOpenDemo('muraka-fashion')}>{ru ? 'Попробовать магазин' : 'Try the store'} <ArrowUpRight size={16} aria-hidden="true"/></button>
-    </section>
-    <section className="hs-solutions" aria-labelledby="hs-solutions-title">
-      <h2 id="hs-solutions-title">{ru ? 'Что нужно вашему бизнесу?' : 'What does your business need?'}</h2>
-      <div className="hs-solutions__grid">
-        <button type="button" onClick={() => onOpenDemo('flower-store')}>
-          <HomeArtwork className="hs-solutions__art" src={flowerCover} placeholder={flowerMini} loading="lazy" alt="" />
-          <span><strong>{ru ? 'Продавать товары' : 'Sell products'}</strong><small>{ru ? 'Каталог, выбор варианта и корзина. Посмотрите на примере магазина цветов.' : 'A catalog, product options and cart. Explore a flower shop.'}</small></span><ArrowUpRight aria-hidden="true" size={20}/>
-        </button>
-        <button type="button" onClick={() => onOpenDemo('lumi-studio')}>
-          <HomeArtwork className="hs-solutions__art" src={salonCover} placeholder={salonMini} loading="lazy" alt="" />
-          <span><strong>{ru ? 'Принимать записи' : 'Take bookings'}</strong><small>{ru ? 'Услуга, специалист и свободное время. Попробуйте запись в салон.' : 'Choose a service, a specialist and a time. Try a salon booking.'}</small></span><ArrowUpRight aria-hidden="true" size={20}/>
-        </button>
+      <div className="sh-price-actions">
+        {price && <button type="button" className="studio-primary" data-testid="home-start-order" onClick={()=>navigate('constructor?project='+entry.id)}>{ru?'Рассчитать проект':'Get an estimate'} <ArrowRight size={18}/></button>}
+        <a className={price?'studio-text':'studio-primary'} href={contact} onClick={openContact} target="_blank" rel="noopener noreferrer"><img src={telegram} width={20} height={20} alt=""/>{ru?'Обсудить в Telegram':'Discuss on Telegram'}</a>
       </div>
     </section>
-    <section className="hs-process" aria-labelledby="hs-process-title">
-      <h2 id="hs-process-title">{ru ? 'От идеи до запуска' : 'From idea to launch'}</h2>
-      <ol className="hs-timeline">{stages.map(item => <li key={item.title}><h3>{item.title}</h3><p>{item.text}</p></li>)}</ol>
+    <section className="sh-related" aria-labelledby="more-title">
+      <div className="sh-row"><h2 id="more-title">{ru?'Ещё проекты':'More projects'}</h2><button className="studio-text" onClick={()=>navigate('projects')} type="button">{ru?'Все':'All'} {Object.keys(demoShareEntries).length} <ArrowUpRight size={17}/></button></div>
+      <div className="sh-rail">{related[entry.id].map(id=><button type="button" key={id} onClick={()=>openDemo(id)}>
+        <span className="sh-other-art"><img alt="" width="612" height="816" loading="lazy" decoding="async" src={art['../assets/showcase-art/'+id+'.webp']} /></span>
+        <strong>{demoShareEntries[id][ru?'ru':'en']}</strong><span>{showcaseActions[id][lang]} <ArrowUpRight size={14}/></span>
+      </button>)}</div>
     </section>
-    <section className="hs-faq" aria-labelledby="hs-faq-title">
-      <h2 id="hs-faq-title">{ru ? 'Перед стартом' : 'Before you start'}</h2>
-      <div className="hs-faq__list">{faqs.map(item => <details key={item.q}><summary>{item.q}<ChevronDown size={18} aria-hidden="true"/></summary><p>{item.a}</p></details>)}</div>
+    <section className="sh-faq" aria-labelledby="home-questions">
+      <div><h2 id="home-questions">{ru?'Перед стартом':'Before we start'}</h2>
+        <button type="button" className="studio-text" onClick={()=>navigate('about')}>{ru?'О студии WEB4TG':'About WEB4TG'} <ArrowUpRight size={16}/></button>
+      </div>
+      <div>{faq.map(([q,a])=><details key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}</div>
     </section>
-    <section className="hs-final" aria-labelledby="hs-final-title">
-      <div><h2 id="hs-final-title">{ru ? 'Сколько будет стоить ваше приложение?' : 'What would your app cost?'}</h2>
-      <p>{ru ? 'Выберите направление и нужные функции. Мы покажем предварительный расчёт.' : 'Choose your business type and features for a preliminary estimate.'}</p></div>
-      <div className="hs-final__actions"><button type="button" onClick={() => navigate('constructor')}>{ru ? 'Рассчитать проект' : 'Get an estimate'} <ArrowRight size={18} aria-hidden="true"/></button>
-      <StudioContactLink ru={ru} /></div>
-    </section>
+    <a className="sh-final" href={contact} onClick={openContact} target="_blank" rel="noopener noreferrer">
+      <span>{ru?'Обсудить проект':'Discuss your project'}</span><ArrowUpRight size={27}/>
+    </a>
   </div>;
 }
