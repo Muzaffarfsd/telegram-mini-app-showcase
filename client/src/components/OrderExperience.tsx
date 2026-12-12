@@ -120,7 +120,12 @@ export default function OrderExperience(_props: { onNavigate: (section: string, 
   const draft = useOrderDraft({ step, templateId, storeCategory, extras, projectName, planId, annual, referenceProject });
   // The order tab stays mounted across navigation, so receive subsequent links too.
   useEffect(() => {
-    const read = () => { const id = projectFromHash(); if (id) setProjectRequest({ id }); };
+    const read = () => {
+      const id = projectFromHash();
+      // The reference dialog is portaled to document.body. Dismiss it when leaving its link.
+      setPendingReference(null);
+      setProjectRequest(id ? { id } : null);
+    };
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
