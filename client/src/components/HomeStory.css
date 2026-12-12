@@ -23,8 +23,12 @@
 .sh-summary b { display:flex; align-items:center; min-height:44px; font-size:25px; letter-spacing:-.035em; font-weight:620; }
 .sh-sum { display:flex; align-items:center; justify-content:space-between; gap:10px; border-top:1px dashed #d1d1d4; padding-block:17px; font-size:15px; line-height:1.2; }
 .sh-sum span { display:flex; align-items:center; gap:5px; }
-.sh-sum strong { font-size:21px; font-weight:630; letter-spacing:-.035em; white-space:nowrap; }
+.sh-sum strong { font-size:clamp(17px,5vw,21px); font-weight:630; letter-spacing:-.035em; white-space:nowrap; }
 .sh-example .studio-primary { font-size:15px; padding-inline:10px; }
+.sh-result { display:flex; gap:7px; align-items:center; }
+.sh-result .studio-primary { gap:6px; font-size:clamp(12.5px,3.55vw,15px); padding:10px 6px; }
+.sh-result button { display:grid; place-items:center; width:48px; height:48px; flex:none; background:#f0f0f3; border-radius:50%; }
+.sh-result img { flex:none; }
 .sh-example small { display:block; margin-top:12px; text-align:center; color:var(--muted); font-size:12px; }
 .sh-estimate:focus { outline:none; }
 .sh-estimate h2 { font-size:clamp(37px,10.6vw,52px); }
@@ -34,8 +38,9 @@
 .sh-rail { --bleed:clamp(16px,5.1vw,28px); display:grid; grid-auto-flow:column; grid-auto-columns:57%; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; scroll-padding-inline:var(--bleed); margin:14px calc(-1 * var(--bleed)) 0; padding:6px var(--bleed); }
 .sh-rail::-webkit-scrollbar { display:none; }
 .sh-rail button { display:flex; flex-direction:column; align-items:stretch; scroll-snap-align:start; text-align:left; font-size:14px; }
-.sh-other-art { display:block; background:#f6f6f7; border-radius:22px; overflow:hidden; }
-.sh-other-art img { width:100%; aspect-ratio:4/5; height:auto; object-fit:contain; transform:translateX(-6%) scale(.96); }
+.sh-other-art { display:grid; aspect-ratio: 4/5; place-items:center; background:#f6f6f7; border-radius:22px; overflow:hidden; }
+.sh-other-art .ha-art { height:88%; }
+.sh-story .sh-telegram { background:#f1f1f3; border-radius:99px; min-height:50px; margin-top:5px; }
 .sh-rail strong { display:block; margin-top:13px; font-size:19px; font-weight:610; line-height:1.15; letter-spacing:-.03em; }
 .sh-rail strong + span { display:flex; align-items:center; gap:3px; margin-top:5px; color:var(--muted); line-height:1.2; }
 .sh-faq .studio-text { margin-top:6px; }
