@@ -166,7 +166,7 @@ async function profile(page, platform, version, status, entry = 'profile-shortcu
   await page.goto(new URL('/#/profile', site).href, { waitUntil: 'domcontentloaded' });
   await page.getByTestId('profile-preferences').waitFor();
   if (status === 'added') await installed.waitFor();
-  if (entry === 'profile-add-home') await page.getByTestId('profile-preferences').tap();
+  assert.equal(await page.getByTestId('profile-shortcuts').count(), 1);
   if (entry === 'menu-add-home') await page.getByTestId('button-hamburger').tap();
   const main = page.getByTestId(entry);
   assert.equal((await calls('web_app_add_to_home_screen')).length, 0);
@@ -236,9 +236,9 @@ async function profile(page, platform, version, status, entry = 'profile-shortcu
     for (const id of ids.slice(1)) await isolated(browser, page => destination(page, id));
     console.log('PASS Telegram startapp routing for 13 business apps');
     for (const mode of [
-      [], ['ios', '7.9', undefined, 'profile-add-home'], ['android', '9.0', 'unsupported'], ['ios', '9.0', 'added'],
+      [], ['ios', '7.9'], ['android', '9.0', 'unsupported'], ['ios', '9.0', 'added'],
       ['android', '9.0', 'missed'], ['ios', '9.0', 'unknown'], ['ios', '10.5', 'pending'],
-      ['android', '10.5', 'missed', 'menu-add-home'], ['ios', '10.5', 'unknown', 'profile-add-home'],
+      ['android', '10.5', 'missed', 'menu-add-home'], ['ios', '10.5', 'unknown', 'menu-add-home'],
     ]) {
       await isolated(browser, page => profile(page, ...mode));
     }

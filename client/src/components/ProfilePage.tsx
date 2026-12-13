@@ -1,9 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronRight, Copy, Plus, Share2, Users } from 'lucide-react';
 import { useTelegram } from '../hooks/useTelegram';
-import { shortcutThumb } from '../data/shortcutThumbs';
 import { AvatarContent } from './UserAvatar';
-import { addStudioToHome, useHomeInstalled } from '../hooks/useShortcutPicker';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from '@/hooks/useTheme';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -11,18 +9,18 @@ import { ProfileProjectsSkeleton } from './ProfileSkeleton';
 import { ProfileGlyph } from './ProfileIcons';
 import { referralCodeFromStart } from '../lib/profileRequest';
 import projectsArtwork from '../assets/profile/projects-v7.webp';
-import inviteArtwork from '../assets/profile/invite-v6.webp';
-import rewardsArtwork from '../assets/profile/rewards-v7.webp';
-import tasksArtwork from '../assets/profile/tasks-v6.webp';
-import themeArtwork from '../assets/profile/theme-v5.webp';
-import homeArtwork from '../assets/profile/home-shortcut-v7.webp';
-import languageArtwork from '../assets/profile/language-v5.webp';
-import helpArtwork from '../assets/profile/help-v7.webp';
-import reviewArtwork from '../assets/profile/review-v5.webp';
+import inviteArtwork from '../assets/quick/detail/invite.webp?no-inline';
+import rewardsArtwork from '../assets/quick/detail/rewards.webp?no-inline';
+import tasksArtwork from '../assets/quick/detail/tasks.webp?no-inline';
+import helpArtwork from '../assets/quick/detail/help.webp?no-inline';
+import reviewArtwork from '../assets/quick/detail/review.webp?no-inline';
 import rowHelp from '../assets/quick/profile/help.webp?inline';
 import rowProjects from '../assets/quick/profile/projects.webp?inline';
 import rowContact from '../assets/quick/profile/contact.webp?inline';
 import rowInvite from '../assets/quick/profile/invite.webp?inline';
+import rowTasks from '../assets/quick/profile/tasks.webp?inline';
+import rowRewards from '../assets/quick/profile/rewards.webp?inline';
+import rowLanguage from '../assets/quick/profile/language.webp?inline';
 import rowTheme from '../assets/quick/profile/theme.webp?inline';
 import rowReview from '../assets/quick/profile/review.webp?inline';
 import './ProfilePage.css';
@@ -159,7 +157,6 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
   const { theme, toggleTheme } = useTheme();
   const { t, language, setLanguage } = useLanguage();
   const ru = language === 'ru';
-  const installed = useHomeInstalled();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(!!user?.id);
   const [projectsError, setProjectsError] = useState<'auth' | 'unavailable' | null>(null);
@@ -171,7 +168,6 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
   const [referralInitializing, setReferralInitializing] = useState(false);
   const referralInitializingRef = useRef(false);
   const [friendCode, setFriendCode] = useState('');
-  const [friendCodeOpen, setFriendCodeOpen] = useState(false);
   const appliedStartRef = useRef(false);
   const [codeError, setCodeError] = useState('');
   const [applying, setApplying] = useState(false);
@@ -186,15 +182,12 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
     .map((part) => part[0])
     .join('')
     .toUpperCase();
-  const benefits = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (appliedStartRef.current) return;
     const suggested = referralCodeFromStart(initData);
     if (suggested) {
       appliedStartRef.current = true;
-      if (benefits.current) benefits.current.open = true;
       setFriendCode(suggested);
-      setFriendCodeOpen(true);
     }
   }, [initData]);
 
@@ -473,6 +466,31 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
               : (ru ? 'Не удалось загрузить ваши проекты.' : 'Could not load your projects.')}</p>
             <button type="button" onClick={() => setProjectsReload(n => n + 1)}>{ru ? 'Попробовать снова' : 'Try again'}</button>
           </div>}
+          <h2 id="profile-settings-title" data-testid="profile-preferences">{ru ? 'Настройки' : 'Settings'}</h2>
+          <div className="pj-rows pj-settings" role="group" aria-labelledby="profile-settings-title">
+            <button className="pj-row" type="button" role="switch" aria-checked={theme === 'dark'}
+              aria-label={ru ? 'Тёмная тема' : 'Dark theme'} data-testid="profile-theme"
+              onClick={() => { hapticFeedback?.medium(); toggleTheme(); }}>
+              <ProfileArtwork src={rowTheme}/>
+              <span>
+                <strong>{ru ? 'Тема приложения' : 'App appearance'}</strong>
+                <small>{ru ? (theme === 'dark' ? 'Тёмная' : 'Светлая') : theme === 'dark' ? 'Dark' : 'Light'}</small>
+              </span>
+              <span className="pj-theme-switch" aria-hidden="true"/>
+            </button>
+            <div className="pj-row">
+              <ProfileArtwork src={rowLanguage}/>
+              <label htmlFor="profile-language"><strong>{t('profilePage.interfaceLanguage')}</strong></label>
+              <select id="profile-language" className="profile-language-select" value={language}
+                onChange={event => {
+                  hapticFeedback?.light();
+                  setLanguage(event.target.value === 'en' ? 'en' : 'ru');
+                }}>
+                <option value="ru">Русский</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <div className="pj-right">
@@ -497,343 +515,242 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                 <small>{ru ? 'Условия разработки и поддержки' : 'Development and support terms'}</small></span><ChevronRight size={18}/>
             </button>
           </div>
-          <h2>{ru ? 'Ещё в профиле' : 'More in your profile'}</h2>
+          <h2 data-testid="profile-support">{t('profilePage.support')}</h2>
           <div className="pj-rows">
             <button className="pj-row" type="button" onClick={() => { profileEvent('contact_open'); openTelegramLink('https://t.me/web4tgs'); }} data-testid="profile-contact">
               <ProfileArtwork src={rowContact}/>
               <span><strong>{ru ? 'Связаться со студией' : 'Contact the studio'}</strong><small>Telegram · @web4tgs</small></span><ArrowUpRight size={18}/>
             </button>
-            <details className="pj-more" ref={benefits}>
-              <summary className="pj-row" data-testid="profile-benefits">
-                <ProfileArtwork src={rowInvite}/>
-                <span><strong>{ru ? 'Приглашения и бонусы' : 'Invitations and rewards'}</strong>
-                  <small>{ru ? 'Код, награды и задания' : 'Codes, rewards and tasks'}</small></span><ChevronRight size={18}/>
-              </summary>
-              <section className="profile-section" aria-labelledby="profile-rewards-title">
-                <div className="profile-section-heading">
-                  <h2 id="profile-rewards-title">{t('profilePage.bonusesAndRewards')}</h2>
-                </div>
-                <button
-                  className="profile-referral-feature"
-                  type="button"
-                  onClick={() => onNavigate('referral')}
-                  data-testid="profile-referral-program"
-                >
-                  <span className="profile-referral-feature-copy">
-                    <span className="profile-kicker">{ru ? 'ВМЕСТЕ ИНТЕРЕСНЕЕ' : 'BETTER TOGETHER'}</span>
-                    <strong>{t('profilePage.inviteFriends')}</strong>
-                    <span className="profile-feature-link">
-                      {ru ? 'О программе' : 'About the program'} <ArrowUpRight size={15} aria-hidden="true" />
-                    </span>
-                  </span>
-                  <ProfileArtwork src={inviteArtwork} preview={rowInvite} lazy />
-                </button>
-                <div className="profile-perks-grid">
-                  <button
-                    className="profile-perk-card"
-                    type="button"
-                    onClick={() => onNavigate('rewards')}
-                    data-testid="profile-rewards"
-                  >
-                    <span className="profile-perk-copy">
-                      <strong>{t('profilePage.digitalRewards')}</strong>
-                      <span>{ru ? 'Ваши достижения' : 'Your achievements'}</span>
-                    </span>
-                    <ProfileArtwork src={rewardsArtwork} lazy />
-                    <span className="profile-perk-arrow" aria-hidden="true">
-                      <ArrowUpRight size={16} />
-                    </span>
-                  </button>
-                  <button
-                    className="profile-perk-card"
-                    type="button"
-                    onClick={() => onNavigate('earning')}
-                    data-testid="profile-earning"
-                  >
-                    <span className="profile-perk-copy">
-                      <strong>{t('profilePage.coinEarning')}</strong>
-                      <span>{ru ? 'Задания и монеты' : 'Tasks and coins'}</span>
-                    </span>
-                    <ProfileArtwork src={tasksArtwork} lazy />
-                    <span className="profile-perk-arrow" aria-hidden="true">
-                      <ArrowUpRight size={16} />
-                    </span>
-                  </button>
-                </div>
-              </section>
-
-              <section className="profile-section" aria-labelledby="profile-invite-title">
-                <div className="profile-section-heading">
-                  <h2 id="profile-invite-title">{ru ? 'Ваш код приглашения' : 'Your invitation code'}</h2>
-                </div>
-                <div className="profile-invite-card">
-                  <div className="profile-invite-top">
-                    <ProfileArtwork className="profile-invite-art" src={inviteArtwork} preview={rowInvite} lazy />
-                    <div>
-                      <h3>{t('profilePage.yourReferralCode')}</h3>
-                      <p>
-                        {referralLoading
+          </div>
+          <div className="profile-support-grid">
+            <button
+              className="profile-setting-card"
+              type="button"
+              onClick={() => onNavigate('help')}
+              data-testid="profile-help"
+            >
+              <span className="profile-setting-copy">
+                <strong>{t('profilePage.helpCenter')}</strong>
+                <span>{ru ? 'Ответы на вопросы' : 'Questions and answers'}</span>
+              </span>
+              <ProfileArtwork src={helpArtwork} preview={rowHelp} lazy />
+              <span className="profile-setting-arrow" aria-hidden="true">
+                <ArrowUpRight size={15} />
+              </span>
+            </button>
+            <button
+              className="profile-setting-card"
+              type="button"
+              onClick={() => onNavigate('review')}
+              data-testid="profile-review"
+            >
+              <span className="profile-setting-copy">
+                <strong>{t('profilePage.leaveReview')}</strong>
+                <span>{ru ? 'Поделитесь мнением' : 'Share your feedback'}</span>
+              </span>
+              <ProfileArtwork src={reviewArtwork} preview={rowReview} lazy />
+              <span className="profile-setting-arrow" aria-hidden="true">
+                <ArrowUpRight size={15} />
+              </span>
+            </button>
+            <div className="profile-social-links">
+              <button
+                type="button"
+                onClick={() => openExternal('https://instagram.com/web4tg')}
+                aria-label="Instagram @web4tg"
+                data-testid="profile-instagram"
+              >
+                <span className="profile-social-icon profile-icon-instagram">
+                  <ProfileGlyph name="instagram" />
+                </span>
+                Instagram <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => openExternal('https://tiktok.com/@web4tg')}
+                aria-label="TikTok @web4tg"
+                data-testid="profile-tiktok"
+              >
+                <span className="profile-social-icon profile-icon-tiktok">
+                  <ProfileGlyph name="tiktok" />
+                </span>
+                TikTok <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <h2 data-testid="profile-benefits">{ru ? 'Приглашения и бонусы' : 'Invitations and rewards'}</h2>
+          <button
+            className="profile-referral-feature"
+            type="button"
+            onClick={() => onNavigate('referral')}
+            data-testid="profile-referral-program"
+          >
+            <span className="profile-referral-feature-copy">
+              <span className="profile-kicker">{ru ? 'ВМЕСТЕ ИНТЕРЕСНЕЕ' : 'BETTER TOGETHER'}</span>
+              <strong>{t('profilePage.inviteFriends')}</strong>
+              <span className="profile-feature-link">
+                {ru ? 'О программе' : 'About the program'} <ArrowUpRight size={15} aria-hidden="true" />
+              </span>
+            </span>
+            <ProfileArtwork src={inviteArtwork} preview={rowInvite} lazy />
+          </button>
+          <div className="profile-perks-grid">
+            <button
+              className="profile-perk-card"
+              type="button"
+              onClick={() => onNavigate('rewards')}
+              data-testid="profile-rewards"
+            >
+              <span className="profile-perk-copy">
+                <strong>{t('profilePage.digitalRewards')}</strong>
+                <span>{ru ? 'Ваши достижения' : 'Your achievements'}</span>
+              </span>
+              <ProfileArtwork src={rewardsArtwork} preview={rowRewards} lazy />
+              <span className="profile-perk-arrow" aria-hidden="true">
+                <ArrowUpRight size={16} />
+              </span>
+            </button>
+            <button
+              className="profile-perk-card"
+              type="button"
+              onClick={() => onNavigate('earning')}
+              data-testid="profile-earning"
+            >
+              <span className="profile-perk-copy">
+                <strong>{t('profilePage.coinEarning')}</strong>
+                <span>{ru ? 'Задания и монеты' : 'Tasks and coins'}</span>
+              </span>
+              <ProfileArtwork src={tasksArtwork} preview={rowTasks} lazy />
+              <span className="profile-perk-arrow" aria-hidden="true">
+                <ArrowUpRight size={16} />
+              </span>
+            </button>
+          </div>
+          <div className="profile-invite-card">
+            <div className="profile-invite-top">
+              <ProfileArtwork className="profile-invite-art" src={inviteArtwork} preview={rowInvite} lazy />
+              <div>
+                <h3 id="profile-invite-title">{t('profilePage.yourReferralCode')}</h3>
+                <p>
+                  {referralLoading
+                    ? ru
+                      ? 'Загружаем код…'
+                      : 'Loading code…'
+                    : referralCode
+                      ? t('profilePage.shareWithFriends')
+                      : referralError === 'missing'
+                        ? ru
+                          ? 'Подключите реферальную программу'
+                          : 'Connect the referral program'
+                        : referralError
                           ? ru
-                            ? 'Загружаем код…'
-                            : 'Loading code…'
-                          : referralCode
-                            ? t('profilePage.shareWithFriends')
-                            : referralError === 'missing'
-                              ? ru
-                                ? 'Подключите реферальную программу'
-                                : 'Connect the referral program'
-                              : referralError
-                                ? ru
-                                  ? 'Не удалось загрузить код'
-                                  : 'Could not load your code'
-                                : ru
-                                  ? 'Доступно после входа через Telegram'
-                                  : 'Available after opening in Telegram'}
-                      </p>
-                    </div>
-                  </div>
-                  {referralCode && (
-                    <div className="profile-code">
-                      <span>{referralCode}</span>
-                      <button
-                        type="button"
-                        onClick={copyCode}
-                        aria-label={ru ? 'Скопировать реферальный код' : 'Copy referral code'}
-                        data-testid="button-copy-referral"
-                      >
-                        <Copy size={18} />
-                      </button>
-                    </div>
-                  )}
-                  {referralError === 'missing' && (
-                    <button
-                      type="button"
-                      className="profile-retry-link"
-                      disabled={referralInitializing}
-                      onClick={connectReferral}
-                    >
-                      {referralInitializing ? (ru ? 'Подключаем…' : 'Connecting…') : ru ? 'Подключить' : 'Connect'}
-                    </button>
-                  )}
-                  {referralError === 'unavailable' && (
-                    <button
-                      type="button"
-                      className="profile-retry-link"
-                      onClick={() => setReferralReload((n) => n + 1)}
-                    >
-                      {ru ? 'Попробовать снова' : 'Try again'}
-                    </button>
-                  )}
-                  <button
-                    className="profile-primary-button"
-                    type="button"
-                    disabled={!referralCode}
-                    onClick={() => share(true)}
-                    data-testid="button-invite-friend"
-                  >
-                    <Users size={18} />
-                    {t('profilePage.inviteFriend')}
-                  </button>
-                  <details
-                    className="profile-code-details"
-                    open={friendCodeOpen}
-                    onToggle={(event) => setFriendCodeOpen(event.currentTarget.open)}
-                  >
-                    <summary>
-                      {ru ? 'У меня есть код друга' : 'I have a friend’s code'}{' '}
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </summary>
-                    <div className="profile-code-form">
-                      <label htmlFor="friend-referral">{t('profilePage.friendCode')}</label>
-                      <div>
-                        <input
-                          id="friend-referral"
-                          value={friendCode}
-                          onChange={(e) => {
-                            setFriendCode(e.target.value.toUpperCase());
-                            setCodeError('');
-                          }}
-                          placeholder="WEB4TG…"
-                          disabled={!user?.id || !initData || !referralCode}
-                          autoCapitalize="characters"
-                          maxLength={50}
-                          aria-invalid={!!codeError}
-                          aria-describedby={codeError ? 'friend-code-error' : undefined}
-                          data-testid="input-friend-referral"
-                        />
-                        <button
-                          type="button"
-                          disabled={!user?.id || !initData || !referralCode || !friendCode.trim() || applying}
-                          onClick={applyCode}
-                          data-testid="button-apply-referral"
-                        >
-                          {applying ? '…' : t('profilePage.apply')}
-                        </button>
-                      </div>
-                      {codeError && (
-                        <p id="friend-code-error" role="alert">
-                          {codeError}
-                        </p>
-                      )}
-                      {!user?.id || !initData ? (
-                        <p>
-                          {ru
-                            ? 'Откройте приложение в Telegram, чтобы применить код.'
-                            : 'Open the app in Telegram to apply a code.'}
-                        </p>
-                      ) : (
-                        !referralCode && (
-                          <p>
-                            {ru
-                              ? 'Сначала подключите реферальную программу.'
-                              : 'Connect the referral program first.'}
-                          </p>
-                        )
-                      )}
-                    </div>
-                  </details>
-                  <button
-                    className="profile-share-button"
-                    type="button"
-                    onClick={() => share(false)}
-                    data-testid="button-share-app"
-                  >
-                    <Share2 size={17} />
-                    {t('profilePage.shareApp')}
-                  </button>
-                </div>
-              </section>
-            </details>
-            <details className="pj-more">
-              <summary className="pj-row" data-testid="profile-preferences">
-                <ProfileArtwork src={rowTheme}/>
-                <span><strong>{ru ? 'Настройки' : 'Settings'}</strong>
-                  <small>{ru ? 'Тема, язык и быстрый доступ' : 'Theme, language and shortcuts'}</small></span><ChevronRight size={18}/>
-              </summary>
-              <div className="profile-settings-grid">
+                            ? 'Не удалось загрузить код'
+                            : 'Could not load your code'
+                          : ru
+                            ? 'Доступно после входа через Telegram'
+                            : 'Available after opening in Telegram'}
+                </p>
+              </div>
+            </div>
+            {referralCode && (
+              <div className="profile-code">
+                <span>{referralCode}</span>
                 <button
-                  className="profile-setting-card"
                   type="button"
-                  onClick={() => {
-                    hapticFeedback?.medium();
-                    toggleTheme();
+                  onClick={copyCode}
+                  aria-label={ru ? 'Скопировать реферальный код' : 'Copy referral code'}
+                  data-testid="button-copy-referral"
+                >
+                  <Copy size={18} />
+                </button>
+              </div>
+            )}
+            {referralError === 'missing' && (
+              <button
+                type="button"
+                className="profile-retry-link"
+                disabled={referralInitializing}
+                onClick={connectReferral}
+              >
+                {referralInitializing ? (ru ? 'Подключаем…' : 'Connecting…') : ru ? 'Подключить' : 'Connect'}
+              </button>
+            )}
+            {referralError === 'unavailable' && (
+              <button
+                type="button"
+                className="profile-retry-link"
+                onClick={() => setReferralReload((n) => n + 1)}
+              >
+                {ru ? 'Попробовать снова' : 'Try again'}
+              </button>
+            )}
+            <button
+              className="profile-primary-button"
+              type="button"
+              disabled={!referralCode}
+              onClick={() => share(true)}
+              data-testid="button-invite-friend"
+            >
+              <Users size={18} />
+              {t('profilePage.inviteFriend')}
+            </button>
+            <div className="profile-code-form">
+              <label htmlFor="friend-referral">{t('profilePage.friendCode')}</label>
+              <div>
+                <input
+                  id="friend-referral"
+                  value={friendCode}
+                  onChange={(e) => {
+                    setFriendCode(e.target.value.toUpperCase());
+                    setCodeError('');
                   }}
-                  data-testid="profile-theme"
-                >
-                  <span className="profile-setting-copy">
-                    <strong>{ru ? 'Тема приложения' : 'App appearance'}</strong>
-                    <span>
-                      {ru ? (theme === 'dark' ? 'Тёмная' : 'Светлая') : theme === 'dark' ? 'Dark' : 'Light'}
-                    </span>
-                  </span>
-                  <ProfileArtwork src={themeArtwork} preview={rowTheme} lazy />
-                  <span className="profile-setting-arrow" aria-hidden="true">
-                    <ArrowUpRight size={15} />
-                  </span>
-                </button>
+                  placeholder="WEB4TG…"
+                  disabled={!user?.id || !initData || !referralCode}
+                  autoCapitalize="characters"
+                  maxLength={50}
+                  aria-invalid={!!codeError}
+                  aria-describedby={codeError ? 'friend-code-error' : undefined}
+                  data-testid="input-friend-referral"
+                />
                 <button
-                  className="profile-setting-card"
                   type="button"
-                  onClick={addStudioToHome}
-                  disabled={installed}
-                  data-testid="profile-add-home"
+                  disabled={!user?.id || !initData || !referralCode || !friendCode.trim() || applying}
+                  onClick={applyCode}
+                  data-testid="button-apply-referral"
                 >
-                  <span className="profile-setting-copy">
-                    <strong>{installed ? (ru ? 'WEB4TG уже на экране' : 'WEB4TG is on your Home Screen') : t('profilePage.addToHomeScreen')}</strong>
-                    <span>{ru ? 'WEB4TG через Telegram' : 'WEB4TG via Telegram'}</span>
-                  </span>
-                  <span className="profile-home-art" aria-hidden="true">
-                    <img src={homeArtwork} alt="" loading="lazy" />
-                    <span className="profile-home-app-icon"><img src={shortcutThumb('web4tg')} alt="" /></span>
-                  </span>
-                  <span className="profile-setting-arrow" aria-hidden="true">
-                    <ArrowUpRight size={15} />
-                  </span>
+                  {applying ? '…' : t('profilePage.apply')}
                 </button>
-                <div className="profile-language-card">
-                  <ProfileArtwork src={languageArtwork} lazy />
-                  <div>
-                    <label htmlFor="profile-language">{t('profilePage.interfaceLanguage')}</label>
-                    <span>{ru ? 'Выберите язык' : 'Choose a language'}</span>
-                  </div>
-                  <select
-                    id="profile-language"
-                    className="profile-language-select"
-                    value={language}
-                    onChange={(e) => {
-                      hapticFeedback?.light();
-                      setLanguage(e.target.value === 'en' ? 'en' : 'ru');
-                    }}
-                  >
-                    <option value="ru">Русский</option>
-                    <option value="en">English</option>
-                  </select>
-                </div>
               </div>
-            </details>
-            <details className="pj-more">
-              <summary className="pj-row" data-testid="profile-support">
-                <ProfileArtwork src={rowReview}/>
-                <span><strong>{t('profilePage.support')}</strong>
-                  <small>{ru ? 'Помощь, отзывы и соцсети' : 'Help, reviews and social media'}</small></span><ChevronRight size={18}/>
-              </summary>
-              <div className="profile-support-grid">
-                <button
-                  className="profile-setting-card"
-                  type="button"
-                  onClick={() => onNavigate('help')}
-                  data-testid="profile-help"
-                >
-                  <span className="profile-setting-copy">
-                    <strong>{t('profilePage.helpCenter')}</strong>
-                    <span>{ru ? 'Ответы на вопросы' : 'Questions and answers'}</span>
-                  </span>
-                  <ProfileArtwork src={helpArtwork} preview={rowHelp} lazy />
-                  <span className="profile-setting-arrow" aria-hidden="true">
-                    <ArrowUpRight size={15} />
-                  </span>
-                </button>
-                <button
-                  className="profile-setting-card"
-                  type="button"
-                  onClick={() => onNavigate('review')}
-                  data-testid="profile-review"
-                >
-                  <span className="profile-setting-copy">
-                    <strong>{t('profilePage.leaveReview')}</strong>
-                    <span>{ru ? 'Поделитесь мнением' : 'Share your feedback'}</span>
-                  </span>
-                  <ProfileArtwork src={reviewArtwork} preview={rowReview} lazy />
-                  <span className="profile-setting-arrow" aria-hidden="true">
-                    <ArrowUpRight size={15} />
-                  </span>
-                </button>
-                <div className="profile-social-links">
-                  <button
-                    type="button"
-                    onClick={() => openExternal('https://instagram.com/web4tg')}
-                    aria-label="Instagram @web4tg"
-                    data-testid="profile-instagram"
-                  >
-                    <span className="profile-social-icon profile-icon-instagram">
-                      <ProfileGlyph name="instagram" />
-                    </span>
-                    Instagram <ArrowUpRight size={16} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openExternal('https://tiktok.com/@web4tg')}
-                    aria-label="TikTok @web4tg"
-                    data-testid="profile-tiktok"
-                  >
-                    <span className="profile-social-icon profile-icon-tiktok">
-                      <ProfileGlyph name="tiktok" />
-                    </span>
-                    TikTok <ArrowUpRight size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            </details>
+              {codeError && (
+                <p id="friend-code-error" role="alert">
+                  {codeError}
+                </p>
+              )}
+              {!user?.id || !initData ? (
+                <p>
+                  {ru
+                    ? 'Откройте приложение в Telegram, чтобы применить код.'
+                    : 'Open the app in Telegram to apply a code.'}
+                </p>
+              ) : (
+                !referralCode && (
+                  <p>
+                    {ru
+                      ? 'Сначала подключите реферальную программу.'
+                      : 'Connect the referral program first.'}
+                  </p>
+                )
+              )}
+            </div>
+            <button
+              className="profile-share-button"
+              type="button"
+              onClick={() => share(false)}
+              data-testid="button-share-app"
+            >
+              <Share2 size={17} />
+              {t('profilePage.shareApp')}
+            </button>
           </div>
         </div>
         <footer className="profile-footer">

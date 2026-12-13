@@ -48,6 +48,36 @@ async function run(browser, mode) {
   try {
     await page.goto(new URL('/#/profile', site).href, { waitUntil: 'domcontentloaded' });
     if (mode === 'guest') {
+      // These controls must be available on first render, even below the fold.
+      const settings = test('profile-preferences');
+      const language = page.locator('#profile-language');
+      await settings.waitFor();
+      assert.ok(await settings.evaluate(el => el.matches('h1,h2,h3,[role="heading"]')));
+      const controls = [
+        'profile-theme', 'profile-shortcuts', 'profile-business-shortcuts',
+        'profile-help', 'profile-review', 'profile-instagram', 'profile-tiktok',
+        'profile-referral-program', 'profile-rewards', 'profile-earning',
+        'button-share-app', 'input-friend-referral',
+      ];
+      for (const control of [language, ...controls.map(test)]) {
+        assert.ok(await control.isVisible(), String(control));
+        assert.ok(await control.evaluate(el => !el.closest('details:not([open])')), String(control));
+      }
+      const theme = () => page.locator('html').getAttribute('data-theme');
+      const initialTheme = await theme();
+      assert.ok(['light', 'dark'].includes(initialTheme));
+      await tap('profile-theme');
+      assert.equal(await theme(), initialTheme === 'light' ? 'dark' : 'light');
+      await tap('profile-theme');
+      assert.equal(await theme(), initialTheme);
+      assert.equal(await language.inputValue(), 'ru');
+      for (const lang of ['en', 'ru']) {
+        await language.selectOption(lang);
+        assert.equal(await page.locator('html').getAttribute('lang'), lang);
+        assert.equal(await language.inputValue(), lang);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          'Horizontal overflow on profile in ' + lang);
+      }
       await tap('profile-directory');
       assert.equal(await page.locator('.pj-picker [data-choice]').count(), 13);
       await pick('furniture-studio');
