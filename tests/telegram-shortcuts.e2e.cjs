@@ -136,9 +136,12 @@ async function destination(page, id) {
 }
 
 // Use the bundled Telegram SDK. Simulate only the native side of its bridge.
-async function profile(page, platform, version, status) {
+async function profile(page, platform, version, status, entry = 'profile-shortcuts') {
   await page.addInitScript(({ platform, version, status }) => {
     window.nativeCalls = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async link => { window.copied = link; } },
+    });
     if (!platform) return;
     const user = { id: 12345, first_name: 'Тест', language_code: 'ru' };
     sessionStorage.setItem('__telegram__initParams', JSON.stringify({
@@ -148,7 +151,7 @@ async function profile(page, platform, version, status) {
     window.TelegramWebviewProxy = {
       postEvent(name, json) {
         window.nativeCalls.push({ name, data: JSON.parse(json || 'null') });
-        if (name === 'web_app_check_home_screen') {
+        if (name === 'web_app_check_home_screen' && status !== 'pending') {
           queueMicrotask(() => window.Telegram.WebView.receiveEvent('home_screen_checked', { status }));
         }
       },
@@ -156,53 +159,74 @@ async function profile(page, platform, version, status) {
   }, { platform, version, status });
 
   const el = id => page.getByTestId('shortcut-' + id);
+  const installed = page.locator('[data-testid="profile-shortcuts"][data-installed="true"]');
   const calls = name => page.evaluate(name => window.nativeCalls.filter(c => c.name === name), name);
+  const popups = [];
+  page.on('popup', popup => popups.push(popup.url()));
   await page.goto(new URL('/#/profile', site).href, { waitUntil: 'domcontentloaded' });
   await page.getByTestId('profile-preferences').waitFor();
-  if (version === '7.9') {
-    await page.getByTestId('profile-preferences').tap();
-    await page.getByTestId('profile-add-home').tap();
-  } else {
-    await page.getByTestId('profile-shortcuts').tap();
-  }
-  await el('picker').waitFor();
-  for (const id of ids) assert.equal(await el(id).count(), 1);
-  await el('web4tg').tap();
-  if (status === 'added') {
-    await el('added').waitFor();
-    assert.equal(await el('native').isVisible(), false);
-  } else if (status === 'unknown' || status === 'missed') {
-    await el('native').tap();
-    assert.equal((await calls('web_app_add_to_home_screen')).length, 1);
-    assert.equal(await el('added').isVisible(), false);
-    await page.evaluate(() => window.Telegram.WebView.receiveEvent('home_screen_added', {}));
-    await el('added').waitFor();
-  } else {
-    await el('browser').waitFor();
-    assert.equal(await el('native').isVisible(), false);
-    assert.equal(await el('added').isVisible(), false);
-  }
+  if (status === 'added') await installed.waitFor();
+  if (entry === 'profile-add-home') await page.getByTestId('profile-preferences').tap();
+  if (entry === 'menu-add-home') await page.getByTestId('button-hamburger').tap();
+  const main = page.getByTestId(entry);
+  assert.equal((await calls('web_app_add_to_home_screen')).length, 0);
+  if (status !== 'added' || await main.isEnabled()) await main.tap();
 
   const requests = await calls('web_app_add_to_home_screen');
-  assert.equal(requests.length, ['missed', 'unknown'].includes(status) ? 1 : 0);
-  if (requests.length) assert.ok(!requests[0].data);
-  await el('all').tap();
+  const shouldRequest = ['unknown', 'missed', 'pending'].includes(status);
+  assert.equal(requests.length, shouldRequest ? 1 : 0);
+  assert.equal((await calls('web_app_open_link')).length, 0);
+  assert.equal((await calls('web_app_open_popup')).length, 0);
+  assert.deepEqual(popups, []);
+  assert.equal(await el('picker').isVisible(), false);
+  assert.equal(await el('browser').count(), 0);
+  if (shouldRequest) {
+    assert.ok(!requests[0].data);
+    assert.equal(await el('unavailable').isVisible(), false);
+    assert.equal(await installed.count(), 0);
+    await page.evaluate(() => window.Telegram.WebView.receiveEvent('home_screen_added', {}));
+    await installed.waitFor();
+    if (status === 'pending') {
+      // A late reply to the startup check must not override a confirmed installation.
+      await page.evaluate(() => window.Telegram.WebView.receiveEvent('home_screen_checked', { status: 'missed' }));
+      assert.equal(await installed.count(), 1);
+    }
+  } else if (status !== 'added') {
+    await el('unavailable').waitFor();
+    if (!platform) {
+      assert.equal(await el('telegram').getAttribute('href'), 'https://t.me/w4tg_bot/w4tg?startapp');
+    }
+    await el('close').tap();
+    await el('unavailable').waitFor({ state: 'hidden' });
+  }
+
+  await page.getByTestId('profile-business-shortcuts').tap();
+  await el('picker').waitFor();
+  assert.equal(await el('web4tg').count(), 0);
+  for (const id of ids.slice(1)) assert.equal(await el(id).count(), 1);
   await el('furniture-studio').tap();
   await el('browser').waitFor();
   assert.equal(await el('native').isVisible(), false);
+  const icon = page.locator('.sc-install img');
+  assert.equal(await icon.getAttribute('src'), '/shortcut-icons/furniture-studio/512.png?v=objects1');
   const setup = new URL('/launch/furniture-studio/?setup=1&lang=ru', site);
   assert.equal(await el('browser').getAttribute('href'), setup.href);
+  if (!platform) {
+    await page.locator('.sc-copy').tap();
+    assert.equal(await page.evaluate(() => window.copied), setup.href);
+    await page.locator('.sc-copy svg').waitFor();
+  }
   if (platform) {
     await el('browser').tap();
     const opens = await calls('web_app_open_link');
     assert.equal(opens.length, 1);
     assert.equal(opens[0].data.url, setup.href);
     if (platform === 'android') assert.equal(opens[0].data.try_browser, 'chrome');
-    assert.deepEqual(await calls('web_app_add_to_home_screen'), requests);
   }
+  assert.deepEqual(await calls('web_app_add_to_home_screen'), requests);
   await el('close').tap();
   await el('picker').waitFor({ state: 'hidden' });
-  console.log('PASS profile shortcuts', platform || 'browser', version || '', status || 'no API');
+  console.log('PASS', entry, platform || 'browser', version || '', status || 'no API');
 }
 
 (async () => {
@@ -212,8 +236,9 @@ async function profile(page, platform, version, status) {
     for (const id of ids.slice(1)) await isolated(browser, page => destination(page, id));
     console.log('PASS Telegram startapp routing for 13 business apps');
     for (const mode of [
-      [], ['ios', '7.9'], ['android', '9.0', 'unsupported'], ['ios', '9.0', 'added'],
-      ['android', '9.0', 'missed'], ['ios', '9.0', 'unknown'],
+      [], ['ios', '7.9', undefined, 'profile-add-home'], ['android', '9.0', 'unsupported'], ['ios', '9.0', 'added'],
+      ['android', '9.0', 'missed'], ['ios', '9.0', 'unknown'], ['ios', '10.5', 'pending'],
+      ['android', '10.5', 'missed', 'menu-add-home'], ['ios', '10.5', 'unknown', 'profile-add-home'],
     ]) {
       await isolated(browser, page => profile(page, ...mode));
     }

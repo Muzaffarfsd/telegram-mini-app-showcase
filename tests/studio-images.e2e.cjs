@@ -54,10 +54,10 @@ async function check(browser, path, selector, count, en = false) {
         && getComputedStyle(img).backgroundImage === 'none'
     ), selector, { timeout: 20000 });
     if (path.includes('/profile')) {
-      await page.getByTestId('profile-shortcuts').tap();
+      await page.getByTestId('profile-business-shortcuts').tap();
       await page.waitForFunction(() => {
         const icons = document.querySelectorAll('.sc-grid img');
-        return icons.length === 14 && [...icons].every(i => i.src.startsWith('data:') && i.naturalWidth >= 100);
+        return icons.length === 13 && [...icons].every(i => i.src.startsWith('data:') && i.naturalWidth >= 100);
       }, undefined, { timeout: 10000 });
     }
     assert.ok(!images.some(name => /profile-icons-selected|\/home-editorial\/fashion-muraka/.test(name)));

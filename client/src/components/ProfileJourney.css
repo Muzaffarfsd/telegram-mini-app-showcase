@@ -71,9 +71,10 @@
 .pj-hint { font-size:13px; color:#64656b; line-height:1.35; text-align:center; margin:10px 0 16px; }
 .pj-shortcut { margin-top:12px; padding:12px 15px; background:#f5f6f7; border-radius:18px; font-weight:560; font-size:15px; min-height:53px; width:100%; gap:9px; }
 .pj-shortcut svg:last-child { margin-left:auto; }
-.pj-app-icons { display:flex; flex:none; margin-right:3px; }
+.pj-app-icons { display:flex; flex:none; width:54px; margin-right:3px; justify-content:center; }
 .pj-app-icons img { border-radius:23%; box-shadow:0 0 0 2px #f5f6f7; }
-.pj-app-icons img + img { margin-left:-10px; }
+.pj-app-icons img + img { margin-left:-16px; }
+.pj-main .pj-shortcut:disabled { cursor:default; }
 .pj-first { padding:18px 16px 20px; text-align:center; }
 .pj-trio { height:clamp(148px,23svh,216px); position:relative; display:flex; justify-content:center; margin-bottom:12px; }
 .pj-trio .ha-art { position:absolute; }

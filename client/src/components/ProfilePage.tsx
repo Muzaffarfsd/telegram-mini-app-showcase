@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronRight, Copy, Plus, Share2, Users } from 'lucide-re
 import { useTelegram } from '../hooks/useTelegram';
 import { shortcutThumb } from '../data/shortcutThumbs';
 import { AvatarContent } from './UserAvatar';
-import { openShortcuts } from './ShortcutDialog';
+import { addStudioToHome, useHomeInstalled } from '../hooks/useShortcutPicker';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from '@/hooks/useTheme';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -159,6 +159,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
   const { theme, toggleTheme } = useTheme();
   const { t, language, setLanguage } = useLanguage();
   const ru = language === 'ru';
+  const installed = useHomeInstalled();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(!!user?.id);
   const [projectsError, setProjectsError] = useState<'auth' | 'unavailable' | null>(null);
@@ -733,13 +734,13 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                 <button
                   className="profile-setting-card"
                   type="button"
-                  onClick={() => openShortcuts()}
-                  aria-haspopup="dialog"
+                  onClick={addStudioToHome}
+                  disabled={installed}
                   data-testid="profile-add-home"
                 >
                   <span className="profile-setting-copy">
-                    <strong>{t('profilePage.addToHomeScreen')}</strong>
-                    <span>{ru ? 'Быстрый доступ' : 'Quick access'}</span>
+                    <strong>{installed ? (ru ? 'WEB4TG уже на экране' : 'WEB4TG is on your Home Screen') : t('profilePage.addToHomeScreen')}</strong>
+                    <span>{ru ? 'WEB4TG через Telegram' : 'WEB4TG via Telegram'}</span>
                   </span>
                   <span className="profile-home-art" aria-hidden="true">
                     <img src={homeArtwork} alt="" loading="lazy" />

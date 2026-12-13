@@ -1,6 +1,6 @@
 import { useEdgeSwipeOpen } from '@/hooks/useEdgeSwipeOpen';
 import { canonicalDemoShareId } from '@shared/demoShare';
-import { openShortcuts } from './ShortcutDialog';
+import { addStudioToHome, openShortcuts, useHomeInstalled } from '../hooks/useShortcutPicker';
 import { useState, useCallback, useEffect, useRef, forwardRef, memo, type CSSProperties, type MouseEvent } from "react";
 import { ChevronRight, ArrowUpRight, Send, X } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
@@ -220,10 +220,12 @@ export default function GlobalSidebar({ currentRoute, onNavigate, user }: Global
     onNavigate(section);
   }, [onNavigate, closeSidebar]);
 
+  const installed = useHomeInstalled();
+  const activeId = canonicalDemoShareId(window.location.hash.match(/^#\/demos\/([^/?#]+)\/app(?:[/?#]|$)/)?.[1] || '');
   const handleAddToHome = () => {
-    const activeId = canonicalDemoShareId(window.location.hash.match(/^#\/demos\/([^/?#]+)\/app(?:[/?#]|$)/)?.[1] || '');
     closeSidebar(false);
-    openShortcuts(activeId || undefined);
+    if (activeId) openShortcuts(activeId);
+    else addStudioToHome();
   };
 
   const handleDiscuss = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
@@ -455,12 +457,21 @@ export default function GlobalSidebar({ currentRoute, onNavigate, user }: Global
             </div>
             <div>
               <button type="button" className="w4m-row" onClick={handleAddToHome}
-                aria-haspopup="dialog" data-testid="menu-add-home">
+                aria-haspopup={activeId ? "dialog" : undefined} disabled={!activeId && installed} data-testid="menu-add-home">
                 <span style={{ flex: 1, fontSize: '1.0625rem', fontWeight: 500, letterSpacing: '-0.015em', color: '#404047' }}>
-                  {t('profilePage.addToHomeScreen')}
+                  {activeId ? t('profilePage.addToHomeScreen') : installed
+                    ? (language === 'ru' ? 'WEB4TG уже на экране' : 'WEB4TG is on your Home Screen')
+                    : (language === 'ru' ? 'WEB4TG на главный экран' : 'Add WEB4TG to Home Screen')}
                 </span>
                 <ChevronRight size={17} color="#a2a2a8" style={{ flexShrink: 0 }} />
               </button>
+              {!activeId && <button type="button" className="w4m-row" aria-haspopup="dialog" data-testid="menu-business-shortcuts"
+                onClick={() => { closeSidebar(false); openShortcuts(); }}>
+                <span style={{ flex: 1, fontSize: '1.0625rem', fontWeight: 500, letterSpacing: '-0.015em', color: '#404047' }}>
+                  {language === 'ru' ? 'Ярлыки бизнес-приложений' : 'Business app shortcuts'}
+                </span>
+                <ChevronRight size={17} color="#a2a2a8" style={{ flexShrink: 0 }} />
+              </button>}
               {menuItems.map((item) => {
                 const active = isActive(item.routes);
                 return (

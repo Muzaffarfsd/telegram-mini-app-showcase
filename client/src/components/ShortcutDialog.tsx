@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { ArrowUpRight, Check, ChevronLeft, Copy, Plus, X } from 'lucide-react';
-import { shortcutIcon, shortcutNames, shortcutPath, type ShortcutId } from '@shared/shortcuts';
+import { ArrowUpRight, Check, ChevronLeft, Copy, X } from 'lucide-react';
+import { shortcutIcon, shortcutNames, shortcutPath, shortcutTarget } from '@shared/shortcuts';
+import type { DemoShareId } from '@shared/demoShare';
 import { shortcutThumb } from '../data/shortcutThumbs';
 import { useLanguage } from '../contexts/LanguageContext';
-import { closeShortcuts, openShortcuts, useShortcutPicker } from '../hooks/useShortcutPicker';
+import { closeShortcuts, openShortcuts, useHomeScreenStatus, useShortcutPicker } from '../hooks/useShortcutPicker';
 import './ShortcutDialog.css';
 
-export { openShortcuts };
-const choices: Record<ShortcutId, [string, string]> = {
-  web4tg: ['Главная', 'Studio'],
+const choices: Record<DemoShareId, [string, string]> = {
   'furniture-studio': ['Мебель', 'Furniture'],
   'flower-store': ['Цветы', 'Flowers'],
   'takt-coffee': ['Кофейня', 'Coffee'],
@@ -24,51 +23,14 @@ const choices: Record<ShortcutId, [string, string]> = {
   'skincare-aura': ['Косметика', 'Skincare'],
 };
 
-function Install({ id, ru }: { id: ShortcutId; ru: boolean }) {
+function Install({ id, ru }: { id: DemoShareId; ru: boolean }) {
   const tg = window.Telegram?.WebApp;
   const platform = tg?.platform || 'unknown';
-  const native = id === 'web4tg' && /^(android|android_x|ios)$/.test(platform)
-    && typeof tg?.addToHomeScreen === 'function' && tg.isVersionAtLeast?.('8.0');
-  const [status, setStatus] = useState<'unsupported' | 'added' | 'unknown'>(native ? 'unknown' : 'unsupported');
-  const [requested, setRequested] = useState(false);
   const [copy, setCopy] = useState<'idle' | 'copied' | 'manual'>('idle');
   const link = window.location.origin + shortcutPath(id) + '?setup=1&lang=' + (ru ? 'ru' : 'en');
   const android = platform.startsWith('android') || /Android/.test(navigator.userAgent);
   const ios = platform === 'ios' || /iPhone|iPad|iPod/.test(navigator.userAgent);
   const word = (a: string, b: string) => ru ? a : b;
-
-  useEffect(() => {
-    if (!native || !tg) return;
-    let active = true;
-    const added = () => { if (active) setStatus('added'); };
-    const check = () => {
-      if (document.hidden) return;
-      try {
-        tg.checkHomeScreenStatus?.(result => {
-          if (!active) return;
-          // 'unknown' means Telegram may support installation without reporting the result.
-          if (result === 'added') added();
-          if (result === 'unsupported') setStatus(current => current === 'added' ? current : 'unsupported');
-        });
-      } catch { /* Older clients may only support the request itself. */ }
-    };
-    tg.onEvent?.('homeScreenAdded', added);
-    document.addEventListener('visibilitychange', check);
-    check();
-    return () => {
-      active = false;
-      tg.offEvent?.('homeScreenAdded', added);
-      document.removeEventListener('visibilitychange', check);
-    };
-  }, [tg, native]);
-
-  function requestNative() {
-    try {
-      // Telegram requires a recent user gesture. Never await a status check here.
-      tg!.addToHomeScreen();
-      setRequested(true);
-    } catch { setStatus('unsupported'); }
-  }
 
   function openBrowser(event: MouseEvent<HTMLAnchorElement>) {
     if (!tg || platform === 'unknown' || typeof tg.openLink !== 'function') return;
@@ -92,18 +54,10 @@ function Install({ id, ru }: { id: ShortcutId; ru: boolean }) {
       style={{ background: 'center / cover url("' + shortcutThumb(id) + '")' }}
       onError={event => { if (event.currentTarget.getAttribute('src') !== shortcutThumb(id)) event.currentTarget.src = shortcutThumb(id); }}/>
     <h2 id="sc-heading">{name}</h2>
-    <p>{id === 'web4tg' ? word('Открывает главную страницу WEB4TG в Telegram.', 'Open the WEB4TG home page in Telegram.')
-      : word('Открывает «' + name + '» в Telegram.', 'Open ' + name + ' directly in Telegram.')}</p>
-    {status === 'added' && <div className="sc-done" role="status" data-testid="shortcut-added"><Check size={19}/>{word('WEB4TG уже на экране', 'WEB4TG is on your Home Screen')}</div>}
-    {status === 'unknown' && <button type="button" className="sc-cta" data-testid="shortcut-native" onClick={requestNative}>
-      <Plus size={19}/>{word('Добавить через Telegram', 'Add via Telegram')}
-    </button>}
-    {status !== 'unsupported' && <p className="sc-hint" role="status">{requested && status !== 'added'
-      ? word('Подтвердите добавление. Если окно не появилось, воспользуйтесь браузером.', 'Confirm the request. If no prompt appeared, use your browser.')
-      : word('Telegram ставит на значок фото бота. Чтобы сохранить значок выше, добавьте его через браузер.', 'Telegram uses the bot picture. To keep the icon above, add it from your browser.')}</p>}
-    <a className={status === 'unsupported' ? 'sc-cta' : 'sc-cta sc-alt'} data-testid="shortcut-browser"
+    <p>{word('Ярлык откроет «' + name + '» в Telegram.', 'The shortcut opens ' + name + ' in Telegram.')}</p>
+    <a className="sc-cta" data-testid="shortcut-browser"
       href={link} target="_blank" rel="noopener noreferrer" onClick={openBrowser}>
-      {status === 'unsupported' ? word('Добавить на экран', 'Add to Home Screen') : word('Сохранить этот значок', 'Add this icon')}
+      {word('Открыть в браузере', 'Open in browser')}
       <ArrowUpRight size={18}/>
     </a>
     <p className="sc-hint">{ios ? word('В Safari нажмите «Поделиться» → «На экран Домой».', 'In Safari, tap Share → Add to Home Screen.')
@@ -117,7 +71,24 @@ function Install({ id, ru }: { id: ShortcutId; ru: boolean }) {
   </section>;
 }
 
+function Unavailable({ ru }: { ru: boolean }) {
+  const platform = window.Telegram?.WebApp?.platform || 'unknown';
+  const browser = platform === 'unknown';
+  const mobile = /^(ios|android|android_x)$/.test(platform);
+  return <section className="sc-install">
+    <p>{mobile ? (ru ? 'Эта версия Telegram не поддерживает добавление ярлыка. Обновите Telegram и попробуйте снова.'
+      : 'This Telegram version cannot add shortcuts. Update Telegram and try again.')
+      : (ru ? 'Откройте WEB4TG в Telegram на телефоне и нажмите «Добавить на экран» в профиле.'
+        : 'Open WEB4TG in Telegram on your phone and tap “Add to Home Screen” in your profile.')}</p>
+    {browser && <a className="sc-cta" data-testid="shortcut-telegram" href={shortcutTarget('web4tg').link}
+      target="_blank" rel="noopener noreferrer">
+      {ru ? 'Открыть в Telegram' : 'Open in Telegram'}<ArrowUpRight size={18}/>
+    </a>}
+  </section>;
+}
+
 export function ShortcutDialog() {
+  useHomeScreenStatus();
   const target = useShortcutPicker(s => s.target);
   const ref = useRef<HTMLDialogElement>(null);
   const { language } = useLanguage();
@@ -136,21 +107,22 @@ export function ShortcutDialog() {
   }, [visible]);
 
   if (!target) return null;
-  return <dialog ref={ref} className="sc-dialog" aria-labelledby="sc-heading" data-testid="shortcut-picker"
+  return <dialog ref={ref} className="sc-dialog" aria-labelledby="sc-heading" data-testid={target === 'unavailable' ? 'shortcut-unavailable' : 'shortcut-picker'}
     onCancel={closeShortcuts} onClick={e => { if (e.target === e.currentTarget) closeShortcuts(); }}>
     <div key={target} className={target === 'choose' ? 'sc-sheet sc-catalog' : 'sc-sheet'}>
       <header>
-        {target === 'choose' ? <h2 id="sc-heading">{ru ? 'На главный экран' : 'Add to Home Screen'}</h2>
+        {target === 'unavailable' ? <h2 id="sc-heading">WEB4TG</h2>
+          : target === 'choose' ? <h2 id="sc-heading">{ru ? 'Бизнес-приложения' : 'Business apps'}</h2>
           : <button type="button" data-testid="shortcut-all" onClick={() => openShortcuts()}><ChevronLeft size={20}/>{ru ? 'Все приложения' : 'All apps'}</button>}
         <button type="button" className="sc-close" aria-label={ru ? 'Закрыть' : 'Close'} data-testid="shortcut-close" onClick={closeShortcuts}><X size={20}/></button>
       </header>
-      {target === 'choose' ? <>
-        <p>{ru ? 'Выберите, что открывать в Telegram по нажатию на значок.' : 'Choose what opens in Telegram when you tap the icon.'}</p>
+      {target === 'unavailable' ? <Unavailable ru={ru}/> : target === 'choose' ? <>
+        <p>{ru ? 'Выберите приложение. Добавьте его значок на главный экран через браузер.' : 'Choose an app to add its icon to your Home Screen through your browser.'}</p>
         <div className="sc-grid">
-          {(Object.keys(choices) as ShortcutId[]).map(id => <button type="button" key={id}
+          {(Object.keys(choices) as DemoShareId[]).map(id => <button type="button" key={id}
             data-testid={'shortcut-' + id} onClick={() => openShortcuts(id)}>
             <img width="50" height="50" src={shortcutThumb(id)} alt=""/>
-            <span>{id === 'web4tg' ? shortcutNames[id] : choices[id][ru ? 0 : 1]}</span>
+            <span>{choices[id][ru ? 0 : 1]}</span>
           </button>)}
         </div>
       </> : <Install id={target} ru={ru}/>}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronRight, LayoutGrid, X } from 'lucide-react';
 import { canonicalDemoShareId, type DemoShareId } from '@shared/demoShare';
 import { shortcutThumb } from '../data/shortcutThumbs';
-import { openShortcuts } from './ShortcutDialog';
+import { addStudioToHome, openShortcuts, useHomeInstalled } from '../hooks/useShortcutPicker';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { HomeProjectArt } from './HomeProjectArt';
@@ -62,6 +62,7 @@ type PanelProps = JourneyProps & { identity?: ReactNode; projects?: ReactNode };
 
 export function ProfileJourney({ active, onNavigate, onOpenDemo, identity, projects }: PanelProps) {
   const { language, t } = useLanguage();
+  const installed = useHomeInstalled();
   const ru = language === 'ru';
   const lang = ru ? 0 : 1;
   const haptic = useHaptic();
@@ -208,12 +209,22 @@ export function ProfileJourney({ active, onNavigate, onOpenDemo, identity, proje
     {favorites.length > 0 && <button type="button" className="pj-shortcut" data-testid="profile-saved" onClick={() => setSheet('saved')}>
       <Bookmark size={18}/><span>{ru ? 'Моя подборка' : 'Saved examples'} · {favorites.length}</span><ChevronRight size={18}/>
     </button>}
-    <button type="button" className="pj-shortcut" data-testid="profile-shortcuts" aria-haspopup="dialog" onClick={() => openShortcuts()}>
+    <button type="button" className="pj-shortcut" data-testid="profile-shortcuts" data-installed={installed}
+      onClick={addStudioToHome} disabled={installed}>
       <span className="pj-app-icons" aria-hidden="true">
         <img src={shortcutThumb('web4tg')} width="36" height="36" alt="" />
+      </span>
+      <span aria-live="polite">{installed ? (ru ? 'WEB4TG уже на экране' : 'WEB4TG is on your Home Screen') : t('profilePage.addToHomeScreen')}
+        <small>{ru ? 'WEB4TG через Telegram' : 'WEB4TG via Telegram'}</small>
+      </span>
+      {installed ? <Check size={18}/> : <ArrowUpRight size={18}/>}
+    </button>
+    <button type="button" className="pj-shortcut" data-testid="profile-business-shortcuts" aria-haspopup="dialog" onClick={() => openShortcuts()}>
+      <span className="pj-app-icons" aria-hidden="true">
+        <img src={shortcutThumb(recent === 'takt-coffee' ? 'flower-store' : 'takt-coffee')} width="36" height="36" alt="" />
         <img src={shortcutThumb(recent || 'furniture-studio')} width="36" height="36" alt="" />
       </span>
-      <span>{t('profilePage.addToHomeScreen')}<small>{ru ? 'WEB4TG и бизнес-приложения' : 'WEB4TG and business apps'}</small></span>
+      <span>{ru ? 'Бизнес-приложения' : 'Business apps'}<small>{ru ? 'Ярлыки через браузер' : 'Shortcuts via browser'}</small></span>
       <ChevronRight size={18}/>
     </button>
     <dialog ref={dialog} className="hd-dialog pj-picker" aria-labelledby="pj-picker-title" onClose={() => setSheet(null)}
