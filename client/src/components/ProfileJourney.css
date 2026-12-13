@@ -100,18 +100,6 @@
 .pj-settings .pj-row { line-height:1.24; }
 .pj-settings .pj-row > label { min-width:0; }
 .pj-settings select { flex:none; margin-left:auto; }
-.pj-theme-switch {
-  display:flex; align-items:center; flex:none; width:48px; height:28px; margin-left:auto; padding:3px;
-  background:#cbcdd2; border-radius:20px;
-}
-.pj-theme-switch::after {
-  content:''; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0002;
-}
-.pj-settings [aria-checked=true] .pj-theme-switch { background:#171719; }
-.pj-settings [aria-checked=true] .pj-theme-switch::after { margin-inline-start:20px; }
-@media(prefers-reduced-motion:no-preference) {
-  .pj-theme-switch::after { transition:margin-inline-start .16s ease; }
-}
 .pj-right .profile-support-grid,.pj-right .profile-invite-card { margin-top:10px; }
 .pj-right .profile-setting-card { padding-bottom:103px; }
 .pj-right .profile-perk-card { display:flex; padding-bottom:98px; }

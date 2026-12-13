@@ -86,13 +86,17 @@
       document.documentElement.dataset.sharedDemoShell = '1';
       document.documentElement.dataset.sharedDemoId = id === 'royal-step' ? 'nike-sneakers' : id;
     })();
+    // Apply the studio palette before the first paint, including on dark devices.
+    if (!document.documentElement.dataset.sharedDemoShell && !document.documentElement.classList.contains('demo-boot-theme')) {
+      document.documentElement.classList.add('light');
+      document.documentElement.dataset.theme = 'light';
+    }
   </script>
   <!-- CRITICAL: Adaptive viewport for all devices (Telegram Mini App optimized) -->
   <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
   <meta name="render-priority" content="high">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#10B981" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
   <meta name="msapplication-TileColor" content="#10B981">
   <meta name="msapplication-navbutton-color" content="#10B981">
   
@@ -287,6 +291,8 @@
     }
     
     /* Skeleton для первого экрана */
+    html.light { --bg: #fff; color-scheme: light; }
+    html.light #static-shell .skeleton { background-image:linear-gradient(90deg,#ebebeb 25%,#f6f6f6 50%,#ebebeb 75%); }
     .skeleton {
       background: linear-gradient(90deg, rgba(255,255,255,0.08) 25%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.08) 75%);
       background-size: 200% 100%;
@@ -479,7 +485,7 @@
         }
       }catch(e){}
       try{
-        var __bootColor = (__htmlEl.classList.contains('light-route-transition') || __htmlEl.classList.contains('studio-home-theme') || __htmlEl.classList.contains('demo-boot-theme')) ? '#ffffff' : '#000000';
+        var __bootColor = '#ffffff';
         if(typeof tg.setBottomBarColor==='function') tg.setBottomBarColor(__bootColor);
         if(typeof tg.setBackgroundColor==='function') tg.setBackgroundColor(__bootColor);
         if(typeof tg.setHeaderColor==='function') tg.setHeaderColor(__bootColor);
@@ -542,7 +548,7 @@
     <div id="static-shell" style="
       min-height: 100vh;
       min-height: 100dvh;
-      background: #000;
+      background: var(--bg);
       display: flex;
       flex-direction: column;
     ">

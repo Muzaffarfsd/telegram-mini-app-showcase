@@ -39,7 +39,7 @@ await webp(mocha, 'cards/mocha', 64, 69);
 await webp(mocha, 'detail/mocha', 288, 85);
 await webp(assets + '/brand/header-symbol-mask-v1.webp', 'brand', 240, 94);
 
-for (const name of ['help-v7', 'projects-v7', 'contact-v6', 'invite-v6', 'theme-v5', 'review-v5', 'language-v5', 'tasks-v6', 'rewards-v7']) {
+for (const name of ['help-v7', 'projects-v7', 'contact-v6', 'invite-v6', 'review-v5', 'language-v5', 'tasks-v6', 'rewards-v7']) {
   const source = assets + '/profile/' + name + '.webp';
   const base = name.split('-')[0];
   await webp(source, 'profile/' + base, 128, 83);

@@ -23,6 +23,7 @@ import { RewardsProvider } from "./contexts/RewardsContext";
 import { XPNotificationProvider } from "./contexts/XPNotificationContext";
 import { backgroundPrefetchWait, canSpeculate, pauseBackgroundPrefetch } from "./lib/interactionBudget";
 import { isProfileRoute } from "./lib/profileRoutes";
+import { useStudioAppearance } from "./hooks/useTheme";
 import { useScrollHaptic } from "./hooks/useScrollHaptic";
 import { LanguageProvider, useLanguage } from "./contexts/LanguageContext";
 import { DemoReturnContext } from './contexts/DemoReturnContext';
@@ -392,6 +393,7 @@ function AppContent() {
   const pendingDemoHash = useRef<string | null>(null);
   const isProfile = isProfileRoute(route.component);
   const { trackNavigation } = useNavigationTracking();
+  useStudioAppearance(route.component.startsWith('demo'));
 
   useLayoutEffect(() => {
     document.documentElement.classList.remove('demo-boot-theme');

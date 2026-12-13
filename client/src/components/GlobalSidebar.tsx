@@ -3,7 +3,6 @@ import { canonicalDemoShareId } from '@shared/demoShare';
 import { addStudioToHome, openShortcuts, useHomeInstalled } from '../hooks/useShortcutPicker';
 import { useState, useCallback, useEffect, useRef, forwardRef, memo, type CSSProperties, type MouseEvent } from "react";
 import { ChevronRight, ArrowUpRight, Send, X } from "lucide-react";
-import { useTheme } from "@/hooks/useTheme";
 import { SiInstagram, SiTelegram, SiYoutube, SiTiktok } from "react-icons/si";
 import UserAvatar from "./UserAvatar";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -56,7 +55,6 @@ const AnimatedHamburgerIcon = memo(forwardRef<HTMLButtonElement, AnimatedHamburg
 AnimatedHamburgerIcon.displayName = 'AnimatedHamburgerIcon';
 
 export default function GlobalSidebar({ currentRoute, onNavigate, user }: GlobalSidebarProps) {
-  useTheme();
   const { t, language } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const focusFrame = useRef<number | null>(null);

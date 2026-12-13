@@ -3,7 +3,6 @@ import { ArrowUpRight, ChevronRight, Copy, Plus, Share2, Users } from 'lucide-re
 import { useTelegram } from '../hooks/useTelegram';
 import { AvatarContent } from './UserAvatar';
 import { useToast } from '@/hooks/use-toast';
-import { useTheme } from '@/hooks/useTheme';
 import { useLanguage } from '../contexts/LanguageContext';
 import { ProfileProjectsSkeleton } from './ProfileSkeleton';
 import { ProfileGlyph } from './ProfileIcons';
@@ -21,7 +20,6 @@ import rowInvite from '../assets/quick/profile/invite.webp?inline';
 import rowTasks from '../assets/quick/profile/tasks.webp?inline';
 import rowRewards from '../assets/quick/profile/rewards.webp?inline';
 import rowLanguage from '../assets/quick/profile/language.webp?inline';
-import rowTheme from '../assets/quick/profile/theme.webp?inline';
 import rowReview from '../assets/quick/profile/review.webp?inline';
 import './ProfilePage.css';
 import './ProfileExperience.css';
@@ -154,7 +152,6 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
     openTelegramLink,
   } = useTelegram();
   const { toast } = useToast();
-  const { theme, toggleTheme } = useTheme();
   const { t, language, setLanguage } = useLanguage();
   const ru = language === 'ru';
   const [projects, setProjects] = useState<Project[]>([]);
@@ -468,16 +465,6 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
           </div>}
           <h2 id="profile-settings-title" data-testid="profile-preferences">{ru ? 'Настройки' : 'Settings'}</h2>
           <div className="pj-rows pj-settings" role="group" aria-labelledby="profile-settings-title">
-            <button className="pj-row" type="button" role="switch" aria-checked={theme === 'dark'}
-              aria-label={ru ? 'Тёмная тема' : 'Dark theme'} data-testid="profile-theme"
-              onClick={() => { hapticFeedback?.medium(); toggleTheme(); }}>
-              <ProfileArtwork src={rowTheme}/>
-              <span>
-                <strong>{ru ? 'Тема приложения' : 'App appearance'}</strong>
-                <small>{ru ? (theme === 'dark' ? 'Тёмная' : 'Светлая') : theme === 'dark' ? 'Dark' : 'Light'}</small>
-              </span>
-              <span className="pj-theme-switch" aria-hidden="true"/>
-            </button>
             <div className="pj-row">
               <ProfileArtwork src={rowLanguage}/>
               <label htmlFor="profile-language"><strong>{t('profilePage.interfaceLanguage')}</strong></label>

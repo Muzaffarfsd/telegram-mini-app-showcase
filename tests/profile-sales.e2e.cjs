@@ -11,8 +11,10 @@ const sampleDraft = {
 async function run(browser, mode) {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
-    locale: 'ru-RU', reducedMotion: 'reduce', serviceWorkers: 'block',
+    locale: 'ru-RU', colorScheme: 'dark', reducedMotion: 'reduce', serviceWorkers: 'block',
   });
+  // Existing users may still have the retired dark setting on a dark device.
+  await page.addInitScript(() => localStorage.setItem('app-theme', 'dark'));
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const test = id => page.getByTestId(id);
@@ -54,7 +56,7 @@ async function run(browser, mode) {
       await settings.waitFor();
       assert.ok(await settings.evaluate(el => el.matches('h1,h2,h3,[role="heading"]')));
       const controls = [
-        'profile-theme', 'profile-shortcuts', 'profile-business-shortcuts',
+        'profile-shortcuts', 'profile-business-shortcuts',
         'profile-help', 'profile-review', 'profile-instagram', 'profile-tiktok',
         'profile-referral-program', 'profile-rewards', 'profile-earning',
         'button-share-app', 'input-friend-referral',
@@ -63,13 +65,11 @@ async function run(browser, mode) {
         assert.ok(await control.isVisible(), String(control));
         assert.ok(await control.evaluate(el => !el.closest('details:not([open])')), String(control));
       }
-      const theme = () => page.locator('html').getAttribute('data-theme');
-      const initialTheme = await theme();
-      assert.ok(['light', 'dark'].includes(initialTheme));
-      await tap('profile-theme');
-      assert.equal(await theme(), initialTheme === 'light' ? 'dark' : 'light');
-      await tap('profile-theme');
-      assert.equal(await theme(), initialTheme);
+      assert.equal(await test('profile-theme').count(), 0);
+      assert.equal(await page.locator('.pj-settings [role="switch"]').count(), 0);
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+      assert.equal(await page.locator('html.light:not(.dark)').count(), 1);
+      assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), 'light');
       assert.equal(await language.inputValue(), 'ru');
       for (const lang of ['en', 'ru']) {
         await language.selectOption(lang);

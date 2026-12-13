@@ -1,3 +1,5 @@
+import { isProfileRoute } from './profileRoutes';
+
 export type TelegramChrome = {
   backgroundColor?: string;
   headerColor?: string;
@@ -13,7 +15,8 @@ export type TelegramChromeColors = { background?: string; header?: string; botto
 export function isLightDestinationHash(): boolean {
   if (typeof window === 'undefined') return false;
   const path = window.location.hash.slice(1).split('?')[0] || '/';
-  return path === '/' || path === '/constructor' || path === '/projects' || path === '/contract';
+  return path === '/' || path === '/constructor' || path === '/projects' || path === '/contract'
+    || isProfileRoute(path.slice(1));
 }
 
 /** Restore the host colours appropriate to the destination. */
