@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef, memo } from "react";
+import { openShortcuts } from "@/hooks/useShortcutPicker";
 import { createPortal } from "react-dom";
 import { warmImage, warmImages } from "@/lib/warmImage";
 import { imagePreviews } from "./SkincareImagePreviews";
@@ -1027,6 +1028,7 @@ function SkincareStore({ activeTab, onTabChange, onCartCount, onTheme }: Props) 
           { r: "Избранное", fn: () => setShowFavs(true) },
           { r: "Адреса", fn: () => onTabChange("catalog") },
           { r: "Способы оплаты", fn: () => onTabChange("catalog") },
+          { r: "Добавить на экран", fn: () => openShortcuts("skincare-aura") },
           { r: "Помощь и поддержка", fn: () => onTabChange("catalog") },
         ].map((row) => (
           <button type="button" key={row.r} onClick={row.fn}

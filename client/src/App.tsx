@@ -5,6 +5,7 @@ import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import { useTelegram } from "./hooks/useTelegram";
 import { useTelegramButtons } from "./hooks/useTelegramButtons";
+import { ShortcutDialog } from "./components/ShortcutDialog";
 import { Home, ShoppingCart, Briefcase, Bot } from "lucide-react";
 
 import { trackDemoView } from "./hooks/useGamification";
@@ -565,6 +566,7 @@ function AppContent() {
   return (
     <>
       <TelegramButtonsSync routeComponent={route.component} />
+      <ShortcutDialog />
       <LazyMotionProvider>
         <PageBoundary fallback={route.component === 'showcase' ? <StudioHomeSkeleton label={language === 'ru' ? 'Загрузка главной страницы' : 'Loading home page'} /> : route.component.includes('demo') ? <DemoLoadingSkeleton label={language === 'ru' ? 'Загрузка демо-приложения' : 'Loading demo app'} /> : <div style={{minHeight:'1px'}} />}>
           <RewardsProvider>

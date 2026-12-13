@@ -1,6 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronRight, Copy, Plus, Share2, Users } from 'lucide-react';
 import { useTelegram } from '../hooks/useTelegram';
+import { shortcutIcon } from '@shared/shortcuts';
+import { openShortcuts } from './ShortcutDialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from '@/hooks/useTheme';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -13,7 +15,6 @@ import rewardsArtwork from '../assets/profile/rewards-v7.webp';
 import tasksArtwork from '../assets/profile/tasks-v6.webp';
 import themeArtwork from '../assets/profile/theme-v5.webp';
 import homeArtwork from '../assets/profile/home-shortcut-v7.webp';
-import homeBrandMark from '../assets/brand/header-symbol-mask-v1.webp';
 import languageArtwork from '../assets/profile/language-v5.webp';
 import contactArtwork from '../assets/profile/contact-v6.webp';
 import helpArtwork from '../assets/profile/help-v7.webp';
@@ -137,8 +138,6 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
   const {
     user,
     initData,
-    webApp,
-    homeScreen,
     shareApp,
     inviteFriend,
     hapticFeedback,
@@ -441,22 +440,6 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
     } finally {
       applyingRef.current = false;
       setApplying(false);
-    }
-  };
-  const addToHome = () => {
-    try {
-      if (!webApp?.addToHomeScreen) throw new Error('Unavailable');
-      homeScreen.add();
-      toast({
-        title: t('profilePage.addingToHomeScreen'),
-        description: t('profilePage.followBrowserInstructions'),
-      });
-    } catch {
-      toast({
-        title: t('profilePage.featureUnavailable'),
-        description: t('profilePage.browserNotSupported'),
-        variant: 'destructive',
-      });
     }
   };
   const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
@@ -770,7 +753,8 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                 <button
                   className="profile-setting-card"
                   type="button"
-                  onClick={addToHome}
+                  onClick={() => openShortcuts()}
+                  aria-haspopup="dialog"
                   data-testid="profile-add-home"
                 >
                   <span className="profile-setting-copy">
@@ -779,7 +763,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                   </span>
                   <span className="profile-home-art" aria-hidden="true">
                     <img src={homeArtwork} alt="" loading="lazy" />
-                    <span className="profile-home-app-icon"><img src={homeBrandMark} alt="" /></span>
+                    <span className="profile-home-app-icon"><img src={shortcutIcon('web4tg')} alt="" loading="lazy" /></span>
                   </span>
                   <span className="profile-setting-arrow" aria-hidden="true">
                     <ArrowUpRight size={15} />

@@ -6,6 +6,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import * as Sentry from '@sentry/node';
 import { registerRoutes } from "./routes";
+import { shortcutRouter } from "./routes/shortcuts";
 import { setupVite, serveStatic, log } from "./vite";
 import { logRequest, logInfo, logError, redactSensitiveText } from "./logger";
 import { errorHandler } from "./errorHandler";
@@ -64,6 +65,7 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(protectStaticFiles);
+app.use('/launch', shortcutRouter);
 
 // Cache control for Telegram Mini App - force refresh
 app.use((req, res, next) => {

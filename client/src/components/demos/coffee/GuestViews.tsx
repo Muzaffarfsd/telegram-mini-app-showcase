@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { openShortcuts } from '@/hooks/useShortcutPicker';
 import { HomeEdit } from './HomeEdit';
 import {
   Bookmark,
@@ -9,6 +10,7 @@ import {
   RotateCcw,
   Sparkle,
   Stamp,
+  Smartphone,
   Ticket,
 } from 'lucide-react';
 import { money, say, type Locale, type Recipe } from './menu';
@@ -212,6 +214,11 @@ export function GuestProfile({
           <ReceiptText size={21} />
           <span>{ru ? 'История заказов' : 'Order history'}</span>
           <small>{data.orders.length}</small>
+          <ChevronRight size={15} />
+        </button>
+        <button type="button" aria-haspopup="dialog" onClick={() => openShortcuts('takt-coffee')}>
+          <Smartphone size={21} />
+          <span>{ru ? 'Добавить на экран' : 'Add to Home Screen'}</span>
           <ChevronRight size={15} />
         </button>
         <button onClick={counter}>

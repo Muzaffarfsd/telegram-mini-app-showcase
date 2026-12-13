@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronRight, LayoutGrid, X } from 'lucide-react';
 import { canonicalDemoShareId, type DemoShareId } from '@shared/demoShare';
+import { shortcutIcon } from '@shared/shortcuts';
+import { openShortcuts } from './ShortcutDialog';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { HomeProjectArt } from './HomeProjectArt';
@@ -59,7 +61,7 @@ function Estimate({ draft, ru, resume }: { draft: OrderDraft; ru: boolean; resum
 type PanelProps = JourneyProps & { identity?: ReactNode; projects?: ReactNode };
 
 export function ProfileJourney({ active, onNavigate, onOpenDemo, identity, projects }: PanelProps) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const ru = language === 'ru';
   const lang = ru ? 0 : 1;
   const haptic = useHaptic();
@@ -206,6 +208,14 @@ export function ProfileJourney({ active, onNavigate, onOpenDemo, identity, proje
     {favorites.length > 0 && <button type="button" className="pj-shortcut" data-testid="profile-saved" onClick={() => setSheet('saved')}>
       <Bookmark size={18}/><span>{ru ? 'Моя подборка' : 'Saved examples'} · {favorites.length}</span><ChevronRight size={18}/>
     </button>}
+    <button type="button" className="pj-shortcut" data-testid="profile-shortcuts" aria-haspopup="dialog" onClick={() => openShortcuts()}>
+      <span className="pj-app-icons" aria-hidden="true">
+        <img src={shortcutIcon('web4tg')} width="36" height="36" alt="" loading="lazy" />
+        <img src={shortcutIcon(recent || 'furniture-studio')} width="36" height="36" alt="" loading="lazy" />
+      </span>
+      <span>{t('profilePage.addToHomeScreen')}<small>{ru ? 'WEB4TG и бизнес-приложения' : 'WEB4TG and business apps'}</small></span>
+      <ChevronRight size={18}/>
+    </button>
     <dialog ref={dialog} className="hd-dialog pj-picker" aria-labelledby="pj-picker-title" onClose={() => setSheet(null)}
       onClick={e => { if (e.currentTarget === e.target) e.currentTarget.close(); }}>
       <div className="hd-sheet">

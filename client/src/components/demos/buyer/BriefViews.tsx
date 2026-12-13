@@ -21,6 +21,7 @@ import {
   type FormEvent,
   type RefObject,
 } from 'react';
+import { openShortcuts } from '@/hooks/useShortcutPicker';
 import { SampleCard, SectionTitle, type LibraryActions } from './Library';
 import {
   categories,
@@ -756,6 +757,12 @@ export function Desk({
           <ReferenceStrip ids={selection} ru={ru} open={actions.open} />
         </div>
       )}
+      <div className="yb-section">
+        <button type="button" className="yb-secondary" aria-haspopup="dialog" onClick={() => openShortcuts('china-buyer')}>
+          {ru ? 'Добавить на экран' : 'Add to Home Screen'}
+          <ArrowUpRight size={17} />
+        </button>
+      </div>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useCallback, useRef, useState } from 'react';
 import { useTelegram, type TelegramButton } from './useTelegram';
+import { useShortcutPicker } from './useShortcutPicker';
 import { useShowcaseViewport } from './useShowcaseViewport';
 import { useLanguage } from '../contexts/LanguageContext';
 import { profilePost } from '../lib/profileRequest';
@@ -263,9 +264,10 @@ export function useTelegramButtons(
       break;
   }
 
+  const hideButtons = useShortcutPicker(state => state.target !== null) || chatOpen;
   useShowcaseViewport(currentRoute === 'projects', !chatOpen);
-  useNativeButton(webApp?.MainButton, chatOpen ? undefined : config.mainButton);
-  useNativeButton(webApp?.SecondaryButton, chatOpen ? undefined : config.secondaryButton);
+  useNativeButton(webApp?.MainButton, hideButtons ? undefined : config.mainButton);
+  useNativeButton(webApp?.SecondaryButton, hideButtons ? undefined : config.secondaryButton);
 
   const shareLanding = useEffectEvent(() => {
     if (currentRoute === 'demoLanding') void handleShare();

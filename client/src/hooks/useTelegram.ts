@@ -112,7 +112,7 @@ interface TelegramWebApp {
   downloadFile: (params: { url: string; file_name: string }, callback?: (success: boolean) => void) => void;
   
   // Open links
-  openLink: (url: string, options?: { try_instant_view?: boolean }) => void;
+  openLink: (url: string, options?: { try_instant_view?: boolean; try_browser?: string }) => void;
   openTelegramLink: (url: string) => void;
   
   // Switch inline query
