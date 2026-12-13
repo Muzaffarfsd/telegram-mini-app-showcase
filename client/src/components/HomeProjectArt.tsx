@@ -1,43 +1,64 @@
 import type { DemoShareId } from '@shared/demoShare';
 import type { Scenario } from './homeScenarios';
+import { editorialSrc } from '../data/homePreview';
+import mocha from '../assets/quick/detail/mocha.webp?no-inline';
 
-// Larger, front-facing compositions from the existing WEB4TG editorial photography.
-const editorial: Partial<Record<DemoShareId, string>> = {
-  'muraka-fashion': 'fashion-muraka-home-v2',
-  'women-fashion': 'fashion-mira-no-header-home-v4',
-  'nike-sneakers': 'sneaker-no-header-home-v4',
-  'apple-store': 'apple-home-real-v5',
-  'lumi-studio': 'lumi-home-no-header-v2',
-  'flower-store': 'florist-home-no-header-v3',
-};
+// Each preview is a small encode of the exact final image, including the current Sofas screen.
+// They ship in the shared gallery chunk. No extra round trip on the first frame or a swipe.
+const previews = import.meta.glob<string>('../assets/quick/cards/*.webp', {
+  eager: true, import: 'default', query: '?inline',
+});
 
-export function HomeProjectArt({ entry, lang, priority = false, small = false }: {
+function previewFor(id: DemoShareId | 'mocha', lang: 0 | 1) {
+  return (lang && previews['../assets/quick/cards/' + id + '-en.webp'])
+    || previews['../assets/quick/cards/' + id + '.webp'];
+}
+
+type ArtworkProps = {
   entry: Scenario;
   lang: 0 | 1;
   priority?: boolean;
   small?: boolean;
-}) {
-  const file = editorial[entry.id];
-  const src = file ? '/home-editorial/mobile/' + file + '.webp' : (lang && entry.coverEn) || entry.cover;
-  const common = { alt: '', draggable: false, decoding: 'async', loading: small ? 'lazy' : 'eager' } as const;
+  compact?: boolean;
+  profile?: boolean;
+};
 
-  // The archived furniture collage uses the old storefront. Frame the current Sofas screen instead.
-  if (entry.id === 'furniture-studio') {
+export function HomeProjectArt({ entry, lang, priority, small, compact, profile }: ArtworkProps) {
+  const file = editorialSrc(entry.id);
+  const cover = (lang && entry.coverEn) || entry.cover;
+  const furniture = entry.id === 'furniture-studio';
+
+  function image(id: DemoShareId | 'mocha', src: string, width: number, height: number, className?: string) {
+    const preview = previewFor(id, lang);
+    const url = compact ? preview : src;
+    return <img key={compact ? id + ':' + lang : src} alt="" data-layout-transform={className === 'ha-cover' ? '' : undefined} draggable={false} src={url} className={className}
+      width={width} height={height} decoding={compact ? 'sync' : 'async'}
+      fetchPriority={priority ? 'high' : small ? 'low' : 'auto'} loading={small && !compact ? 'lazy' : 'eager'}
+      style={compact ? undefined : {
+        backgroundImage: 'url("' + preview + '")', backgroundRepeat: 'no-repeat',
+        backgroundSize: furniture ? 'cover' : 'contain', backgroundPosition: 'center',
+      }}
+      onLoad={event => {
+        // Clear the underlay once the full transparent artwork is ready.
+        if (!compact) event.currentTarget.style.backgroundImage = 'none';
+      }}
+      onError={event => {
+        const node = event.currentTarget;
+        if (file && node.getAttribute('src') === file) node.src = cover;
+        else if (node.getAttribute('src') !== preview) node.src = preview;
+      }} />;
+  }
+
+  if (furniture) {
     return <span data-layout-transform="" aria-hidden="true" className="ha-art ha-furniture">
       <span className="ha-device" data-layout-transform="">
-        <img {...common} src={src} width="390" height="844" fetchPriority={priority ? 'high' : 'auto'} />
+        {image(entry.id, cover, 390, 844)}
       </span>
     </span>;
   }
 
   return <span data-layout-transform="" aria-hidden="true" data-art={entry.id} className={'ha-art ' + (file ? 'ha-editorial' : 'ha-showcase')}>
-    <img {...common} className="ha-cover" data-layout-transform="" src={src}
-      width={file ? 640 : 612} height={file ? 960 : 816}
-      fetchPriority={priority ? 'high' : small ? 'low' : 'auto'}
-      onError={e => {
-        if (file && e.currentTarget.getAttribute('src') !== entry.cover) e.currentTarget.src = entry.cover;
-      }} />
-    {entry.id === 'takt-coffee' &&
-      <img {...common} className="ha-mocha" data-layout-transform="" src="/takt-coffee/editorial/cherry-mocha-640.webp" width="640" height="988" />}
+    {image(entry.id, file || cover, file ? 640 : 612, file ? 960 : 816, 'ha-cover')}
+    {entry.id === 'takt-coffee' && !profile && image('mocha', mocha, 640, 988, 'ha-mocha')}
   </span>;
 }

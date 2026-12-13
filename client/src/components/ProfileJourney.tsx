@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronRight, LayoutGrid, X } from 'lucide-react';
 import { canonicalDemoShareId, type DemoShareId } from '@shared/demoShare';
-import { shortcutIcon } from '@shared/shortcuts';
+import { shortcutThumb } from '../data/shortcutThumbs';
 import { openShortcuts } from './ShortcutDialog';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useHaptic } from '../hooks/useHaptic';
@@ -43,7 +43,7 @@ function Estimate({ draft, ru, resume }: { draft: OrderDraft; ru: boolean; resum
       <div className="pj-label"><Bookmark size={16}/>{ru ? 'Мой расчёт' : 'My estimate'}</div>
       <h2>{title}</h2>
       <div className="pj-amount">{amount}</div>
-      {entry && <HomeProjectArt entry={entry} lang={ru ? 0 : 1} priority/>}
+      {entry && <HomeProjectArt profile entry={entry} lang={ru ? 0 : 1} priority/>}
     </div>
     <h3>{ru ? 'Шаг ' + draft.step + ' из 3' : 'Step ' + draft.step + ' of 3'} · {steps[draft.step - 1]}</h3>
     <div className="pj-progress" aria-hidden="true">{steps.map((s, i) => <span key={s} data-selected={i < draft.step}/>)}</div>
@@ -138,7 +138,7 @@ export function ProfileJourney({ active, onNavigate, onOpenDemo, identity, proje
       <section className="pj-first" data-testid="profile-first">
         <div className="pj-trio" aria-hidden="true">
           {(['furniture-studio','muraka-fashion','china-buyer'] as const).map(id =>
-            <HomeProjectArt key={id} entry={byId(id)} lang={lang} priority={id === 'muraka-fashion'}/>)}
+            <HomeProjectArt profile key={id} entry={byId(id)} lang={lang} priority={id === 'muraka-fashion'}/>)}
         </div>
         <h2>{ru ? 'Какое приложение вам нужно?' : 'What kind of app do you need?'}</h2>
         <p>{ru ? 'Выберите пример для своего бизнеса и отметьте, что хотите взять из него.' : 'Pick an example for your business and choose the features you’d like.'}</p>
@@ -161,7 +161,7 @@ export function ProfileJourney({ active, onNavigate, onOpenDemo, identity, proje
             </button>
           </div>
           <button type="button" className="pj-preview" onClick={() => open(recent)} aria-label={(ru ? 'Открыть демо — ' : 'Open demo — ') + entry.headline[lang]}>
-            <HomeProjectArt entry={entry} lang={lang} priority/>
+            <HomeProjectArt profile entry={entry} lang={lang} priority/>
           </button>
         </div>
         {favoriteError && <p role="status" className="pj-note">{ru ? 'Не удалось сохранить подборку на этом устройстве.' : 'Could not save your selection on this device.'}</p>}
@@ -193,7 +193,7 @@ export function ProfileJourney({ active, onNavigate, onOpenDemo, identity, proje
       </section>)}
     {!showDemo && recent && entry && (hasProjects || recent !== draft?.referenceProject) && (
       <button className="pj-shortcut" type="button" onClick={() => setExploring(true)} data-testid="profile-recent">
-        <HomeProjectArt entry={entry} lang={lang}/>
+        <HomeProjectArt profile entry={entry} lang={lang}/>
         <span>{entry.headline[lang]}<small>{ru ? 'Вернуться к примеру' : 'Return to this example'}</small></span><ChevronRight size={18}/>
       </button>
     )}
@@ -210,8 +210,8 @@ export function ProfileJourney({ active, onNavigate, onOpenDemo, identity, proje
     </button>}
     <button type="button" className="pj-shortcut" data-testid="profile-shortcuts" aria-haspopup="dialog" onClick={() => openShortcuts()}>
       <span className="pj-app-icons" aria-hidden="true">
-        <img src={shortcutIcon('web4tg')} width="36" height="36" alt="" loading="lazy" />
-        <img src={shortcutIcon(recent || 'furniture-studio')} width="36" height="36" alt="" loading="lazy" />
+        <img src={shortcutThumb('web4tg')} width="36" height="36" alt="" />
+        <img src={shortcutThumb(recent || 'furniture-studio')} width="36" height="36" alt="" />
       </span>
       <span>{t('profilePage.addToHomeScreen')}<small>{ru ? 'WEB4TG и бизнес-приложения' : 'WEB4TG and business apps'}</small></span>
       <ChevronRight size={18}/>
@@ -224,7 +224,7 @@ export function ProfileJourney({ active, onNavigate, onOpenDemo, identity, proje
         <div className="hd-tiles">
           {sheet && (sheet === 'saved' ? favorites : groupedTour).map(id =>
             <button type="button" key={id} data-choice={id} aria-pressed={recent === id} onClick={() => choose(id)}>
-              <HomeProjectArt entry={byId(id)} lang={lang}/><span>{byId(id).tab[lang]}</span>
+              <HomeProjectArt profile compact entry={byId(id)} lang={lang}/><span>{byId(id).tab[lang]}</span>
             </button>)}
           {sheet === 'all' && <a href={otherContact(lang)} onClick={e => { profileEvent('contact_open'); openContact(e); }} target="_blank" rel="noopener noreferrer">
             {ru ? 'У меня другой бизнес' : 'My business is different'} <ArrowUpRight size={17}/>

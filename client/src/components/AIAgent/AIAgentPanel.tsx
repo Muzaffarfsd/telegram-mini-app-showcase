@@ -5,7 +5,7 @@ import { AnimatePresence, m, useReducedMotion } from "@/utils/LazyMotionProvider
 import { useAIAgent, type PageContext } from "@/hooks/useAIAgent";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTelegram } from "@/hooks/useTelegram";
-import consultant from "@/assets/consultant/header-consultant-v1.webp";
+import consultant from "@/assets/consultant/header-consultant-v1.webp?inline";
 import { AIAgentMessage } from "./AIAgentMessage";
 import { AIAgentInput, type AIAgentDraft } from "./AIAgentInput";
 import "./AIAgentPanel.css";

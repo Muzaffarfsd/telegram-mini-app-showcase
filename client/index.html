@@ -19,8 +19,8 @@
   <style>html.demo-boot-theme,html.demo-boot-theme body,html.demo-loading-theme,html.demo-loading-theme body{background:#fff!important}</style>
   <script>
     var __initialPath = (location.hash.slice(1) || '/').split('?')[0];
-    // The static projects shell must use the same language as the React route.
-    if (__initialPath === '/projects') {
+    // Match the route language when choosing localized artwork before React starts.
+    if (__initialPath === '/projects' || __initialPath === '/' || __initialPath === '/profile' || !__initialPath.startsWith('/')) {
       try {
         var __projectsLang = null;
         try { __projectsLang = localStorage.getItem('app-language'); } catch (e) { /* Detect the region when preferences are unavailable. */ }
@@ -71,10 +71,11 @@
       }
       // A shared launch may arrive before the SDK. This hint only selects
       // the skeleton. The router validates and consumes the actual launch.
-      if (location.hash.startsWith('#/') && __initialPath !== '/') return;
       var bridge = window.Telegram && window.Telegram.WebApp;
       var data = new URLSearchParams((bridge && bridge.initData) || launch.get('tgWebAppData') || stored.tgWebAppData || '');
       var start = data.get('start_param') || new URLSearchParams(location.search).get('tgWebAppStartParam') || '';
+      if (/^(home|demo)_[a-z0-9-]+$/.test(start)) window.__studioStart = start;
+      if (location.hash.startsWith('#/') && __initialPath !== '/') return;
       var diagnostic = start.startsWith('diag_demo_');
       if (diagnostic) start = start.slice(5);
       if (!/^demo_[a-z0-9-]+$/.test(start)) return;
@@ -125,23 +126,47 @@
     })();
   </script>
   <script>
-    if ((__initialPath === '/' || !__initialPath.startsWith('/')) && !document.documentElement.dataset.sharedDemoShell) {
-      // Vite fills in the exact files for this release. Dev loads them normally.
-      var homeAssets = /* home-boot-assets */ [];
-      homeAssets.forEach(function (asset) {
+    (function () {
+      var profile = __initialPath === '/profile';
+      if ((!profile && __initialPath !== '/' && __initialPath.startsWith('/')) || document.documentElement.dataset.sharedDemoShell) return;
+      var assets = /* studio-boot-assets */ {};
+      if (!assets.covers) return;
+      // Only public IDs can select a prebuilt URL. The router still owns actual navigation.
+      var params = new URLSearchParams(location.search);
+      var start = window.__studioStart || params.get('tgWebAppStartParam') || '';
+      var stored = '';
+      try { stored = localStorage.getItem('web4tg:recent-project:v1') || ''; } catch (e) {}
+      var id = [/^(home|demo)_/.test(start) && start.slice(5), params.get('show'), stored].find(function (key) {
+        return key === 'royal-step' || Object.prototype.hasOwnProperty.call(assets.covers, key);
+      });
+      if (id === 'royal-step') id = 'nike-sneakers';
+      function preload(src, priority) {
+        if (!src) return;
+        var link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.href = src;
+        link.setAttribute('fetchpriority', priority);
+        document.head.appendChild(link);
+      }
+      function cover(key) {
+        var images = assets.covers[key];
+        return images && ((document.documentElement.lang === 'en' && images[1]) || images[0]);
+      }
+      preload(cover(id || 'muraka-fashion'), 'high');
+      (profile ? assets.profile : assets.home).forEach(function (asset) {
         var link = document.createElement('link');
         link.rel = asset.rel;
         link.href = asset.href;
         if (asset.as) link.as = asset.as;
-        if (asset.as === 'image') {
-          link.imageSizes = asset.sizes;
-          link.imageSrcset = asset.srcset;
-          link.fetchPriority = 'high';
-        }
-        else link.crossOrigin = '';
+        link.crossOrigin = '';
         document.head.appendChild(link);
       });
-    }
+      if (!id) {
+        preload(cover('furniture-studio'), 'low');
+        preload(cover(profile ? 'china-buyer' : 'takt-coffee'), 'low');
+      }
+    })();
   </script>
 
   <!-- Google Fonts: Syne, Instrument Serif, Russo One (display, Cyrillic-friendly Onder alternative) -->

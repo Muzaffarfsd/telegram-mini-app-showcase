@@ -1,6 +1,8 @@
 import type { MouseEvent } from 'react';
 import type { DemoShareId } from '@shared/demoShare';
 import { appTemplatesBase } from './orderCatalog';
+import sofas from '../assets/quick/detail/sofas-v9.webp?no-inline';
+import sofasEn from '../assets/quick/detail/sofas-v9-en.webp?no-inline';
 import coffeeEn from '../assets/showcase-localized/takt-coffee-en.webp?no-inline';
 import buyerEn from '../assets/showcase-localized/china-buyer-en.webp?no-inline';
 
@@ -10,7 +12,7 @@ const art = import.meta.glob<string>(
 );
 
 const coverFor = (id: DemoShareId) => id === 'furniture-studio'
-  ? '/showcase/screens/furniture-studio-v9.png'
+  ? sofas
   : art['../assets/showcase-art/' + id + '.webp'];
 
 type Text = readonly [string, string];
@@ -125,7 +127,7 @@ const projects: Scenario[] = [
   {
     id: 'furniture-studio', tab: ['Мебель', 'Furniture'], headline: ['Мебельный салон', 'Furniture showroom'],
     intro: ['Клиент примерит диван в виртуальной комнате и оценит его габариты.', 'Customers can try a sofa in a virtual room and check the fit.'],
-    cover: coverFor('furniture-studio'), coverEn: '/showcase/screens/furniture-studio-v9-en.png', productImage: '/furniture/studio/abo-b07p5lmn2c/studio.small.webp',
+    cover: coverFor('furniture-studio'), coverEn: sofasEn, productImage: '/furniture/studio/abo-b07p5lmn2c/studio.small.webp',
     item: ['Диван Sloane', 'Sloane sofa'], field: ['Что уточнить?', 'What would you like to check?'],
     options: [['Цену','Price'],['Наличие','Stock'],['Доставку','Delivery']], prices: [], currency: '₽',
     merchant: ['Менеджер', 'Manager'], detail: ['Rivet · Ширина 163 см', 'Rivet · 163 cm wide'],

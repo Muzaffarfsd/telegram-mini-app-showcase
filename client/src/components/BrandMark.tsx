@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import symbolMask from '../assets/brand/header-symbol-mask-v1.webp';
+import symbolMask from '../assets/quick/brand.webp?inline';
 
 /** The original artwork is used as a luminance mask so its silhouette stays intact. */
 export function BrandMark({ compact = false }: { compact?: boolean }) {

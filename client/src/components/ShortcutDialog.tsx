@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowUpRight, Check, ChevronLeft, Copy, Plus, X } from 'lucide-react';
 import { shortcutIcon, shortcutNames, shortcutPath, type ShortcutId } from '@shared/shortcuts';
+import { shortcutThumb } from '../data/shortcutThumbs';
 import { useLanguage } from '../contexts/LanguageContext';
 import { closeShortcuts, openShortcuts, useShortcutPicker } from '../hooks/useShortcutPicker';
 import './ShortcutDialog.css';
@@ -87,7 +88,9 @@ function Install({ id, ru }: { id: ShortcutId; ru: boolean }) {
   const name = shortcutNames[id];
   const browser = ios ? 'Safari' : android ? 'Chrome' : word('браузере', 'your browser');
   return <section className="sc-install">
-    <img width="104" height="104" alt="" src={shortcutIcon(id, 512)}/>
+    <img width="104" height="104" alt="" src={shortcutIcon(id, 512)}
+      style={{ background: 'center / cover url("' + shortcutThumb(id) + '")' }}
+      onError={event => { if (event.currentTarget.getAttribute('src') !== shortcutThumb(id)) event.currentTarget.src = shortcutThumb(id); }}/>
     <h2 id="sc-heading">{name}</h2>
     <p>{id === 'web4tg' ? word('Открывает главную страницу WEB4TG в Telegram.', 'Open the WEB4TG home page in Telegram.')
       : word('Открывает «' + name + '» в Telegram.', 'Open ' + name + ' directly in Telegram.')}</p>
@@ -146,7 +149,7 @@ export function ShortcutDialog() {
         <div className="sc-grid">
           {(Object.keys(choices) as ShortcutId[]).map(id => <button type="button" key={id}
             data-testid={'shortcut-' + id} onClick={() => openShortcuts(id)}>
-            <img width="50" height="50" src={shortcutIcon(id)} alt=""/>
+            <img width="50" height="50" src={shortcutThumb(id)} alt=""/>
             <span>{id === 'web4tg' ? shortcutNames[id] : choices[id][ru ? 0 : 1]}</span>
           </button>)}
         </div>

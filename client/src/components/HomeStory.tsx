@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, RotateCcw } from 'lucide-react';
 import { useHaptic } from '../hooks/useHaptic';
 import { basePrice, byId, contactFor, groupFor, openContact, tour, type Scenario } from './homeScenarios';
@@ -53,7 +53,7 @@ function Sample({entry, lang}: Pick<Props, 'entry' | 'lang'>) {
       </div>
       <div className="sh-example">
         <div className="sh-product">
-          <div className="sh-product-image"><img src={entry.productImage} alt="" loading="lazy" decoding="async" /></div>
+          <div className="sh-product-image"><img src={entry.productImage} alt="" fetchPriority="low" loading="lazy" decoding="async" /></div>
           <div><h3>{entry.item[lang]}</h3><p>{entry.detail[lang]}</p></div>
         </div>
         <div aria-live="polite">
@@ -87,6 +87,23 @@ function Sample({entry, lang}: Pick<Props, 'entry' | 'lang'>) {
 
 export default function HomeStory({ entry, lang, openDemo, navigate }: Props) {
   const ru = lang === 0;
+  const rail = useRef<HTMLDivElement>(null);
+  const [nearRail, setNearRail] = useState(false);
+  useEffect(() => {
+    const node = rail.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setNearRail(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([hit]) => {
+      if (hit.isIntersecting) {
+        setNearRail(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '240px 0px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const price = basePrice(entry);
   const referenceOnly = entry.id === 'skincare-aura' || entry.id === 'jewelry-store';
   const contact = contactFor(entry,lang);
@@ -118,8 +135,8 @@ export default function HomeStory({ entry, lang, openDemo, navigate }: Props) {
     </section>
     <section className="sh-related" aria-labelledby="more-title">
       <div className="sh-row"><h2 id="more-title">{ru?'Ещё проекты':'More projects'}</h2><button className="studio-text" onClick={()=>navigate('projects')} type="button">{ru?'Все':'All'} {tour.length} <ArrowUpRight size={17}/></button></div>
-      <div className="sh-rail">{related.map(id=><button type="button" key={id} onClick={()=>openDemo(id)}>
-        <span className="sh-other-art"><HomeProjectArt entry={byId(id)} lang={lang} small /></span>
+      <div ref={rail} className="sh-rail">{related.map(id=><button type="button" key={id} onClick={()=>openDemo(id)}>
+        <span className="sh-other-art"><HomeProjectArt entry={byId(id)} lang={lang} small compact={!nearRail} /></span>
         <strong>{byId(id).headline[lang]}</strong><span>{showcaseActions[id][lang]} <ArrowUpRight size={14}/></span>
       </button>)}</div>
     </section>

@@ -1,9 +1,10 @@
 import { defineConfig } from "vite";
+import type { OutputChunk } from 'rollup';
 import react from "@vitejs/plugin-react";
 import path from "path";
 import { visualizer } from "rollup-plugin-visualizer";
 import { compression } from "vite-plugin-compression2";
-import { firstHomePreview, homePreviewSizes, homePreviewSrcSet } from './client/src/data/homePreview';
+import { editorialSrc } from './client/src/data/homePreview';
 import { demoShareEntries } from './shared/demoShare';
 
 // These are the public share destinations, not all of the optional demos in
@@ -47,20 +48,42 @@ export default defineConfig({
           );
           const app = findChunk('/src/App.tsx');
           const home = findChunk('/src/components/ShowcasePage.tsx');
+          const profile = findChunk('/src/components/ProfilePage.tsx');
           const shell = findChunk('/src/components/DemoAppShell.tsx');
-          if (app?.type !== 'chunk' || home?.type !== 'chunk' || shell?.type !== 'chunk') return;
+          if (app?.type !== 'chunk' || home?.type !== 'chunk' || profile?.type !== 'chunk' || shell?.type !== 'chunk') return;
           // Start only mandatory shell imports while Telegram establishes its bridge.
           const requiredImport = (file: string) => {
             const chunk = bundle[file];
             return chunk?.type === 'chunk' && !chunk.isEntry && chunk.name !== 'react';
           };
           const scripts = new Set([app.fileName, ...app.imports.filter(requiredImport)]);
-          const homeAssets = [
-            ...[home.fileName, ...home.imports.filter(file => requiredImport(file) && !scripts.has(file))]
-              .map(file => ({ rel: 'modulepreload', href: '/' + file })),
-            ...Array.from(home.viteMetadata?.importedCss ?? [], file => ({ rel: 'preload', as: 'style', href: '/' + file })),
-            { rel: 'preload', as: 'image', href: firstHomePreview, srcset: homePreviewSrcSet(firstHomePreview), sizes: homePreviewSizes },
-          ];
+          const routeAssets = (route: OutputChunk) => {
+            const deps = route.imports.filter(file => requiredImport(file) && !scripts.has(file));
+            const styles = new Set(route.viteMetadata?.importedCss);
+            for (const file of deps) {
+              const chunk = bundle[file];
+              if (chunk.type === 'chunk') chunk.viteMetadata?.importedCss.forEach(css => styles.add(css));
+            }
+            return [
+              ...[route.fileName, ...deps].map(file => ({ rel: 'modulepreload', href: '/' + file })),
+              ...Array.from(styles, file => ({ rel: 'preload', as: 'style', href: '/' + file })),
+            ];
+          };
+          // Use Vite's output URLs, never a second responsive variant or an outdated filename.
+          const images = new Map<string, string>();
+          for (const asset of Object.values(bundle)) {
+            if (asset.type !== 'asset' || !asset.fileName.endsWith('.webp')) continue;
+            for (const name of asset.originalFileNames) {
+              if (/assets\/(showcase-art|showcase-localized|quick\/detail)\//.test(name)) {
+                images.set(path.basename(name, '.webp'), '/' + asset.fileName);
+              }
+            }
+          }
+          const covers = Object.fromEntries((Object.keys(demoShareEntries) as (keyof typeof demoShareEntries)[]).map(id => {
+            const base = id === 'furniture-studio' ? 'sofas-v9' : id;
+            return [id, [editorialSrc(id) || images.get(base), images.get(base + '-en')]];
+          }));
+          const studioAssets = { home: routeAssets(home), profile: routeAssets(profile), covers };
           const demoAssets = Object.fromEntries(Object.entries(sharedDemoSources).map(([id, source]) => {
             const demo = findChunk(source);
             if (demo?.type !== 'chunk') throw new Error(`Missing shared demo chunk: ${id} (${source})`);
@@ -77,7 +100,7 @@ export default defineConfig({
               tag: 'link', attrs: { rel: 'preload', as: 'style', crossorigin: '', href: '/' + file }
             })),
           ];
-          return { html: html.replace('/* home-boot-assets */ []', JSON.stringify(homeAssets))
+          return { html: html.replace('/* studio-boot-assets */ {}', JSON.stringify(studioAssets))
             .replace('/* demo-boot-assets */ {}', JSON.stringify(demoAssets)), tags };
         },
       },
@@ -104,7 +127,7 @@ export default defineConfig({
       gzipSize: true,
       brotliSize: true
     })
-  ].filter(Boolean),
+  ],
   
   resolve: {
     alias: {

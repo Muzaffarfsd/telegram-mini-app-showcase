@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronRight, Copy, Plus, Share2, Users } from 'lucide-react';
 import { useTelegram } from '../hooks/useTelegram';
-import { shortcutIcon } from '@shared/shortcuts';
+import { shortcutThumb } from '../data/shortcutThumbs';
+import { AvatarContent } from './UserAvatar';
 import { openShortcuts } from './ShortcutDialog';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from '@/hooks/useTheme';
@@ -16,9 +17,14 @@ import tasksArtwork from '../assets/profile/tasks-v6.webp';
 import themeArtwork from '../assets/profile/theme-v5.webp';
 import homeArtwork from '../assets/profile/home-shortcut-v7.webp';
 import languageArtwork from '../assets/profile/language-v5.webp';
-import contactArtwork from '../assets/profile/contact-v6.webp';
 import helpArtwork from '../assets/profile/help-v7.webp';
 import reviewArtwork from '../assets/profile/review-v5.webp';
+import rowHelp from '../assets/quick/profile/help.webp?inline';
+import rowProjects from '../assets/quick/profile/projects.webp?inline';
+import rowContact from '../assets/quick/profile/contact.webp?inline';
+import rowInvite from '../assets/quick/profile/invite.webp?inline';
+import rowTheme from '../assets/quick/profile/theme.webp?inline';
+import rowReview from '../assets/quick/profile/review.webp?inline';
 import './ProfilePage.css';
 import './ProfileExperience.css';
 import { ProfileJourney, type JourneyProps } from './ProfileJourney';
@@ -39,21 +45,27 @@ function ProfileArtwork({
   src,
   className,
   lazy = false,
+  preview,
 }: {
   src: string;
   className?: string;
   lazy?: boolean;
+  preview?: string;
 }) {
   return (
     <img
       className={className}
+      style={preview ? { background: 'center / contain no-repeat url("' + preview + '")' } : undefined}
+      onLoad={preview ? event => { event.currentTarget.style.backgroundImage = 'none'; } : undefined}
       src={src}
       alt=""
       width="480"
       height="440"
       loading={lazy ? 'lazy' : 'eager'}
       onError={(event) => {
-        event.currentTarget.style.visibility = 'hidden';
+        const image = event.currentTarget;
+        if (preview && image.getAttribute('src') !== preview) image.src = preview;
+        else image.style.visibility = 'hidden';
       }}
     />
   );
@@ -163,8 +175,6 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
   const [codeError, setCodeError] = useState('');
   const [applying, setApplying] = useState(false);
   const applyingRef = useRef(false);
-  const [photoFailed, setPhotoFailed] = useState(false);
-  const [iconArtReady, setIconArtReady] = useState(false);
   const name = user
     ? `${user.first_name}${user.last_name ? ` ${user.last_name}` : ''}`
     : t('profilePage.user');
@@ -186,36 +196,6 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
       setFriendCodeOpen(true);
     }
   }, [initData]);
-
-  useEffect(() => {
-    const image = new Image();
-    let cancelled = false;
-    let frame = 0;
-    image.onload = () => {
-      const decoded = typeof image.decode === 'function' ? image.decode() : Promise.resolve();
-      decoded
-        .then(() => {
-          if (!cancelled)
-            frame = requestAnimationFrame(() => {
-              if (!cancelled)
-                frame = requestAnimationFrame(() => {
-                  if (!cancelled) setIconArtReady(true);
-                });
-            });
-        })
-        .catch(() => {
-          if (!cancelled) setIconArtReady(false);
-        });
-    };
-    image.onerror = () => setIconArtReady(false);
-    image.src = `${import.meta.env.BASE_URL}profile-icons-selected.webp`;
-    return () => {
-      cancelled = true;
-      if (frame) cancelAnimationFrame(frame);
-      image.onload = null;
-      image.onerror = null;
-    };
-  }, []);
 
   useEffect(() => {
     if (!active) return;
@@ -445,15 +425,15 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
   const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
   return (
-    <main className={`profile-page${iconArtReady ? ' has-icon-art' : ''}`} data-testid="profile-page">
+    <main className="profile-page" data-testid="profile-page">
       <div className="profile-content pj-layout">
         <div className="pj-left">
           <ProfileJourney onNavigate={onNavigate} onOpenDemo={onOpenDemo} active={active}
             identity={user && <div className="pj-identity">
               <div className="profile-avatar" data-testid="user-avatar">
-                {user.photo_url && !photoFailed
-                  ? <img src={user.photo_url} alt="" onError={() => setPhotoFailed(true)} />
-                  : <span>{initials}</span>}
+                <AvatarContent key={user.photo_url} src={user.photo_url}>
+                  <span>{initials}</span>
+                </AvatarContent>
               </div>
               <div>
                 <h1 data-testid="user-name">{name}</h1>
@@ -465,7 +445,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                 <div className="pj-label">{t('profilePage.myProjects')}</div>
                 <h2>{projects[0].name}</h2>
                 <span className="pj-status">{projectStatus(projects[0], ru)}</span>
-                <ProfileArtwork className="pj-project-art" src={projectsArtwork}/>
+                <ProfileArtwork className="pj-project-art" src={projectsArtwork} preview={rowProjects}/>
               </div>
               {typeof projects[0].progress === 'number' && <div className="pj-client-progress">
                 <div>{ru ? 'Готовность' : 'Progress'} <strong>{Math.round(projects[0].progress)}%</strong></div>
@@ -499,7 +479,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
           <div className="pj-rows">
             <details className="pj-more">
               <summary className="pj-row" data-testid="profile-process">
-                <ProfileArtwork src={helpArtwork}/>
+                <ProfileArtwork src={rowHelp}/>
                 <span><strong>{ru ? 'Как пройдёт разработка' : 'How development works'}</strong>
                   <small>{ru ? 'От первых идей до запуска' : 'From your idea to launch'}</small></span><ChevronRight size={18}/>
               </summary>
@@ -511,7 +491,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
               </ol>
             </details>
             <button type="button" className="pj-row" onClick={() => onNavigate('contract')} data-testid="profile-contract">
-              <ProfileArtwork src={projectsArtwork}/>
+              <ProfileArtwork src={rowProjects}/>
               <span><strong>{ru ? 'Проект договора' : 'Draft agreement'}</strong>
                 <small>{ru ? 'Условия разработки и поддержки' : 'Development and support terms'}</small></span><ChevronRight size={18}/>
             </button>
@@ -519,12 +499,12 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
           <h2>{ru ? 'Ещё в профиле' : 'More in your profile'}</h2>
           <div className="pj-rows">
             <button className="pj-row" type="button" onClick={() => { profileEvent('contact_open'); openTelegramLink('https://t.me/web4tgs'); }} data-testid="profile-contact">
-              <ProfileArtwork src={contactArtwork}/>
+              <ProfileArtwork src={rowContact}/>
               <span><strong>{ru ? 'Связаться со студией' : 'Contact the studio'}</strong><small>Telegram · @web4tgs</small></span><ArrowUpRight size={18}/>
             </button>
             <details className="pj-more" ref={benefits}>
               <summary className="pj-row" data-testid="profile-benefits">
-                <ProfileArtwork src={inviteArtwork} lazy/>
+                <ProfileArtwork src={rowInvite}/>
                 <span><strong>{ru ? 'Приглашения и бонусы' : 'Invitations and rewards'}</strong>
                   <small>{ru ? 'Код, награды и задания' : 'Codes, rewards and tasks'}</small></span><ChevronRight size={18}/>
               </summary>
@@ -545,7 +525,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                       {ru ? 'О программе' : 'About the program'} <ArrowUpRight size={15} aria-hidden="true" />
                     </span>
                   </span>
-                  <ProfileArtwork src={inviteArtwork} lazy />
+                  <ProfileArtwork src={inviteArtwork} preview={rowInvite} lazy />
                 </button>
                 <div className="profile-perks-grid">
                   <button
@@ -587,7 +567,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                 </div>
                 <div className="profile-invite-card">
                   <div className="profile-invite-top">
-                    <ProfileArtwork className="profile-invite-art" src={inviteArtwork} lazy />
+                    <ProfileArtwork className="profile-invite-art" src={inviteArtwork} preview={rowInvite} lazy />
                     <div>
                       <h3>{t('profilePage.yourReferralCode')}</h3>
                       <p>
@@ -725,7 +705,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
             </details>
             <details className="pj-more">
               <summary className="pj-row" data-testid="profile-preferences">
-                <ProfileArtwork src={themeArtwork} lazy/>
+                <ProfileArtwork src={rowTheme}/>
                 <span><strong>{ru ? 'Настройки' : 'Settings'}</strong>
                   <small>{ru ? 'Тема, язык и быстрый доступ' : 'Theme, language and shortcuts'}</small></span><ChevronRight size={18}/>
               </summary>
@@ -745,7 +725,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                       {ru ? (theme === 'dark' ? 'Тёмная' : 'Светлая') : theme === 'dark' ? 'Dark' : 'Light'}
                     </span>
                   </span>
-                  <ProfileArtwork src={themeArtwork} lazy />
+                  <ProfileArtwork src={themeArtwork} preview={rowTheme} lazy />
                   <span className="profile-setting-arrow" aria-hidden="true">
                     <ArrowUpRight size={15} />
                   </span>
@@ -763,7 +743,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                   </span>
                   <span className="profile-home-art" aria-hidden="true">
                     <img src={homeArtwork} alt="" loading="lazy" />
-                    <span className="profile-home-app-icon"><img src={shortcutIcon('web4tg')} alt="" loading="lazy" /></span>
+                    <span className="profile-home-app-icon"><img src={shortcutThumb('web4tg')} alt="" /></span>
                   </span>
                   <span className="profile-setting-arrow" aria-hidden="true">
                     <ArrowUpRight size={15} />
@@ -792,7 +772,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
             </details>
             <details className="pj-more">
               <summary className="pj-row" data-testid="profile-support">
-                <ProfileArtwork src={reviewArtwork} lazy/>
+                <ProfileArtwork src={rowReview}/>
                 <span><strong>{t('profilePage.support')}</strong>
                   <small>{ru ? 'Помощь, отзывы и соцсети' : 'Help, reviews and social media'}</small></span><ChevronRight size={18}/>
               </summary>
@@ -807,7 +787,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                     <strong>{t('profilePage.helpCenter')}</strong>
                     <span>{ru ? 'Ответы на вопросы' : 'Questions and answers'}</span>
                   </span>
-                  <ProfileArtwork src={helpArtwork} lazy />
+                  <ProfileArtwork src={helpArtwork} preview={rowHelp} lazy />
                   <span className="profile-setting-arrow" aria-hidden="true">
                     <ArrowUpRight size={15} />
                   </span>
@@ -822,7 +802,7 @@ function ProfilePage({ onNavigate, onOpenDemo, active }: JourneyProps) {
                     <strong>{t('profilePage.leaveReview')}</strong>
                     <span>{ru ? 'Поделитесь мнением' : 'Share your feedback'}</span>
                   </span>
-                  <ProfileArtwork src={reviewArtwork} lazy />
+                  <ProfileArtwork src={reviewArtwork} preview={rowReview} lazy />
                   <span className="profile-setting-arrow" aria-hidden="true">
                     <ArrowUpRight size={15} />
                   </span>

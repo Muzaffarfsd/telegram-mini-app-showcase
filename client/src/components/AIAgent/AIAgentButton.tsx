@@ -8,7 +8,7 @@ import { useAIInteractions, useSwipeGesture } from "@/hooks/useAIInteractions";
 import type { TourStep } from "./AIGuidedTour";
 import { BotMessageSquare, MessageCircle, X } from "lucide-react";
 import { AIAgentPanel } from "./AIAgentPanel";
-import headerConsultantIcon from "@/assets/consultant/header-consultant-v1.webp";
+import headerConsultantIcon from "@/assets/consultant/header-consultant-v1.webp?inline";
 import "./AIAgentButton.css";
 
 const AIGuidedTour = lazy(() =>

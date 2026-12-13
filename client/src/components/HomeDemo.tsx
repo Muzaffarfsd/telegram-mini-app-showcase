@@ -96,7 +96,7 @@ function Gallery({ entry, lang, order, select, openDemo }: Pick<Props, 'entry' |
           }}
           disabled={hidden}
           onClick={() => active ? openDemo(project.id) : select(project.id)}>
-          <HomeProjectArt entry={project} lang={lang} priority={active} />
+          <HomeProjectArt entry={project} lang={lang} priority={active} compact={hidden} />
         </button>;
       })}
     </div>
@@ -202,7 +202,7 @@ export default function HomeDemo({ entry, picked, lang, select, openDemo }: Prop
               setExpanded(false);
               setBrowsing(true);
             }}>
-              <HomeProjectArt entry={byId(id)} lang={lang} small />
+              <HomeProjectArt entry={byId(id)} lang={lang} compact />
               <span>{byId(id).tab[lang]}</span>
             </button>
           )}
