@@ -78,7 +78,7 @@ async function launchers(page) {
       files[size] = icons[0].src;
     }
     for (const [size, file] of Object.entries(files)) {
-      assert.equal(file, '/shortcut-icons/' + id + '/' + size + '.png');
+      assert.equal(file, '/shortcut-icons/' + id + '/' + size + '.png?v=objects1');
       const dimensions = await page.evaluate(async src => {
         const image = new Image();
         image.src = src;

@@ -17,7 +17,7 @@ const choices: Record<ShortcutId, [string, string]> = {
   'opt-market': ['Оптом', 'Wholesale'],
   'apple-store': ['Техника', 'Tech'],
   'muraka-fashion': ['Одежда', 'Fashion'],
-  'women-fashion': ['Платья', 'Dresses'],
+  'women-fashion': ['Женская мода', 'Womenswear'],
   'jewelry-store': ['Украшения', 'Jewelry'],
   'nike-sneakers': ['Кроссовки', 'Sneakers'],
   'skincare-aura': ['Косметика', 'Skincare'],
@@ -135,7 +135,7 @@ export function ShortcutDialog() {
   if (!target) return null;
   return <dialog ref={ref} className="sc-dialog" aria-labelledby="sc-heading" data-testid="shortcut-picker"
     onCancel={closeShortcuts} onClick={e => { if (e.target === e.currentTarget) closeShortcuts(); }}>
-    <div key={target} className="sc-sheet">
+    <div key={target} className={target === 'choose' ? 'sc-sheet sc-catalog' : 'sc-sheet'}>
       <header>
         {target === 'choose' ? <h2 id="sc-heading">{ru ? 'На главный экран' : 'Add to Home Screen'}</h2>
           : <button type="button" data-testid="shortcut-all" onClick={() => openShortcuts()}><ChevronLeft size={20}/>{ru ? 'Все приложения' : 'All apps'}</button>}

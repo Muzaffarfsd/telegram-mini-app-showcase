@@ -22,7 +22,7 @@ export function isShortcutId(value: string): value is ShortcutId {
   return Object.hasOwn(shortcutNames, value);
 }
 
-export const shortcutIcon = (id: ShortcutId, size: 180 | 192 | 512 = 180) => '/shortcut-icons/' + id + '/' + size + '.png';
+export const shortcutIcon = (id: ShortcutId, size: 180 | 192 | 512 = 180) => '/shortcut-icons/' + id + '/' + size + '.png?v=objects1';
 export const shortcutPath = (id: ShortcutId) => '/launch/' + id + '/';
 
 // A shortcut launches the named Telegram Mini App. Never forward the installation

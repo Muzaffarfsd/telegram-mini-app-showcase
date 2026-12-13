@@ -15,12 +15,15 @@
 .sc-sheet header { position:sticky; top:0; z-index:1; padding:14px 0 8px; background:white; display:flex; align-items:center; justify-content:space-between; }
 .sc-sheet header button:first-child { margin-left:-5px; gap:2px; }
 .sc-sheet .sc-close { width:44px; border-radius:50%; background:#f2f3f5; flex:none; }
-.sc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(7px,1.35vh,14px) 12px; margin-top:20px; }
-.sc-grid button { gap:12px; justify-content:flex-start; font-size:clamp(14px,4vw,16px); min-width:0; border-radius:14px; }
-.sc-grid img { width:clamp(44px,13vw,56px); aspect-ratio:1; }
-.sc-sheet img { border-radius:23%; height:auto; flex:none; box-shadow:0 2px 6px -2px #17253921,0 1px 2px #16182710; }
+.sc-catalog, .sc-catalog header { background:#1b1b1b; color:#fff; }
+.sc-catalog p { color:#c6c6c8; }
+.sc-catalog .sc-close { background:#333; }
+.sc-catalog button:focus-visible { outline-color:#b1fa73; }
+.sc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(3px,.64vh,8px) 8px; margin:15px -4px 0; }
+.sc-grid button { gap:7px; justify-content:flex-start; font-size:clamp(14px,4vw,16px); min-width:0; border-radius:14px; }
+.sc-grid img { width:clamp(45px,16.2vw,68px); aspect-ratio:1; height:auto; flex:none; }
 .sc-install { text-align:center; padding-top:9px; }
-.sc-install img { width:104px; margin:auto; box-shadow:0 12px 25px -8px #13213a35,0 1px 3px #1624430e; }
+.sc-install img { width:104px; height:auto; border-radius:23%; margin:auto; box-shadow:0 12px 25px -8px #13213a35,0 1px 3px #1624430e; }
 .sc-install h2 { font-size:34px; margin:17px auto 8px; }
 .sc-install p { max-width:325px; margin:auto; text-wrap:balance; }
 .sc-install .sc-cta,.sc-done { width:100%; border-radius:100px; background:#171719; color:white; margin:21px 0 10px; padding:13px 10px; min-height:52px; font-weight:580; }
@@ -33,7 +36,7 @@
 body:has(.sc-dialog[open]) { overflow:hidden; }
 @media(max-width:365px) {
   .sc-sheet { padding-inline:14px; }
-  .sc-grid,.sc-grid button { gap:8px; }
+  .sc-grid,.sc-grid button { gap:4px; }
   .sc-grid button { font-size:13px; }
 }
 @media(min-width:640px) {
