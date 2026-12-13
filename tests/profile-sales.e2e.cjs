@@ -25,6 +25,10 @@ async function run(browser, mode) {
     const req = route.request();
     const url = new URL(req.url());
     if (url.origin !== site.origin) return route.abort();
+    if (url.pathname === '/test-avatar.svg') {
+      return route.fulfill({ contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#ddd"/></svg>' });
+    }
     if (url.pathname.startsWith('/api/')) {
       const json = url.pathname.includes('/user-projects/') ? [
         { id: 1, name: 'Завершён', status: 'Готово', progress: 100 },
@@ -40,7 +44,7 @@ async function run(browser, mode) {
   }
   if (mode === 'client') {
     await page.addInitScript(() => {
-      const user = { id: 12345, first_name: 'Тест', language_code: 'ru' };
+      const user = { id: 12345, first_name: 'Тест', language_code: 'ru', photo_url: location.origin + '/test-avatar.svg' };
       sessionStorage.setItem('__telegram__initParams', JSON.stringify({
         tgWebAppData: 'user=' + encodeURIComponent(JSON.stringify(user)),
         tgWebAppVersion: '9.0', tgWebAppPlatform: 'ios',
@@ -118,6 +122,15 @@ async function run(browser, mode) {
       await test('profile-resume').waitFor();
     } else {
       await test('profile-client').waitFor();
+      const photo = test('nav-profile').locator('img');
+      await photo.waitFor({ state: 'visible' });
+      // No exposed gradient around the photo, even when the profile tab is selected.
+      assert.ok(await photo.evaluate(img => {
+        const avatar = img.parentElement;
+        const css = getComputedStyle(avatar);
+        return img.offsetWidth === avatar.offsetWidth && img.offsetHeight === avatar.offsetHeight
+          && css.borderWidth === '0px' && css.backgroundImage === 'none' && css.boxShadow === 'none';
+      }));
       assert.match(await page.locator('.pj-client').innerText(), /Тестовый проект/);
       assert.equal(await page.locator('.pj-status').innerText(), 'В разработке');
       assert.equal(await page.locator('.pj-client-progress progress').getAttribute('value'), '42');

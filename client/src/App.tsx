@@ -281,9 +281,7 @@ const LiquidGlassNav = memo(({ route, user, hapticFeedback }: { route: any; user
               photoUrl={user?.photo_url}
               firstName={user?.first_name}
               size="sm"
-              className={`w-6 h-6 ${
-                isProfile ? 'ring-[1.5px] ring-white/40' : ''
-              }`}
+              variant="navigation"
             />
           </NavTab>
         </nav>
