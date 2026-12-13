@@ -25,6 +25,7 @@ import { isProfileRoute } from "./lib/profileRoutes";
 import { useScrollHaptic } from "./hooks/useScrollHaptic";
 import { LanguageProvider, useLanguage } from "./contexts/LanguageContext";
 import { DemoReturnContext } from './contexts/DemoReturnContext';
+import { selectProject, useRememberLaunch } from './components/profileInterest';
 import { useNavigationTracking } from "./hooks/usePredictivePrefetch";
 import { usePerformanceClass } from "./hooks/usePerformanceClass";
 import { LazyMotionProvider } from "./utils/LazyMotionProvider";
@@ -298,7 +299,7 @@ const NonCachedRoute = memo(({
   route, 
   handleNavigate, 
   handleCloseDemo, 
-  returnToStory,
+  returnToSource,
   handleCheckoutBack, 
   handleContractBack,
   handlePaymentSuccess, 
@@ -307,7 +308,7 @@ const NonCachedRoute = memo(({
   route: any;
   handleNavigate: (section: string, data?: any) => void;
   handleCloseDemo: () => void;
-  returnToStory: boolean;
+  returnToSource: boolean;
   handleCheckoutBack: () => void;
   handleContractBack: () => void;
   handlePaymentSuccess: () => void;
@@ -332,7 +333,7 @@ const NonCachedRoute = memo(({
       return <DemoAppLanding demoId={demoId} />;
     }
     case 'demoApp':
-      return <DemoReturnContext.Provider value={returnToStory ? handleCloseDemo : null}><DemoAppShell demoId={route.params?.id!} onClose={handleCloseDemo} /></DemoReturnContext.Provider>;
+      return <DemoReturnContext.Provider value={returnToSource ? handleCloseDemo : null}><DemoAppShell demoId={route.params?.id!} onClose={handleCloseDemo} /></DemoReturnContext.Provider>;
     case 'help':
       return <HelpPage onBack={() => navigate('/profile')} />;
     case 'review':
@@ -377,8 +378,12 @@ function AppContent() {
   const { hapticFeedback, user } = useTelegram();
   
   const { route } = useRouting();
+  useRememberLaunch();
   useLayoutEffect(() => {
-    if (route.component === 'demoApp') pauseBackgroundPrefetch();
+    if (route.component === 'demoApp') {
+      pauseBackgroundPrefetch();
+      selectProject(route.params.id);
+    }
   }, [route.component, route.params?.id]);
   const demoReturnPath = useRef<string>('/');
   const contractReturnPath = useRef<string>('/profile');
@@ -475,7 +480,8 @@ function AppContent() {
 
   const handleOpenDemo = useCallback((demoId: string) => {
     projectsReturnScroll.current = route.component === 'projects' ? document.getElementById('root')?.scrollTop ?? 0 : null;
-    demoReturnPath.current = route.component === 'projects' ? window.location.hash.slice(1) || '/projects' : '/';
+    demoReturnPath.current = route.component === 'profile' ? '/profile'
+      : route.component === 'projects' ? window.location.hash.slice(1) || '/projects' : '/';
     pendingDemoHash.current = `#/demos/${demoId}/app`;
     navigate(`/demos/${demoId}/app`);
     queueMicrotask(() => hapticFeedback.medium());
@@ -608,7 +614,7 @@ function AppContent() {
                   {(visitedTabs.has('profile') || route.component === 'profile') && (
                     <div style={{ display: route.component === 'profile' ? 'block' : 'none' }}>
                       <PageBoundary fallback={<ProfileSkeleton label={language === 'ru' ? 'Загрузка профиля' : 'Loading profile'} />}>
-                        <ProfilePage onNavigate={handleNavigate} active={route.component === 'profile'} />
+                        <ProfilePage key={user?.id ?? 'guest'} onNavigate={handleNavigate} onOpenDemo={handleOpenDemo} active={route.component === 'profile'} />
                       </PageBoundary>
                     </div>
                   )}
@@ -620,7 +626,7 @@ function AppContent() {
                             route={route}
                             handleNavigate={handleNavigate}
                             handleCloseDemo={handleCloseDemo}
-                            returnToStory={demoReturnPath.current.startsWith('/projects?project=')}
+                            returnToSource={demoReturnPath.current === '/profile' || demoReturnPath.current.startsWith('/projects?project=')}
                             handleCheckoutBack={handleCheckoutBack}
                             handleContractBack={handleContractBack}
                             handlePaymentSuccess={handlePaymentSuccess}

@@ -24,7 +24,7 @@ import { OrderContractExperience } from './OrderContractExperience';
 import type { Customer as OrderContractCustomer } from './OrderContractPanel';
 import { translations } from '../lib/translations';
 import { OrderDecisionDialog } from './OrderDecisionDialog';
-import { useOrderDraft } from './useOrderDraft';
+import { getOrderSelection, readSavedOrderDraft, useOrderDraft, type OrderDraft } from './useOrderDraft';
 import { rubWithUsd } from './orderPrice';
 import { projectStories } from '../data/projectStories';
 import { featureInfo, supportBenefitDetails, supportBenefitsByPlan, supportInfo, templateInfo } from './orderInfo';
@@ -79,11 +79,13 @@ const projectDirections: Record<string, { templateId: string; category?: StoreCa
   'lumi-studio': { templateId: 'services' },
   'medical-center': { templateId: 'services' },
 };
-function projectFromHash(): string | null {
+function orderRouteFromHash() {
   const [path, query = ''] = window.location.hash.slice(1).split('?', 2);
   if (path !== '/constructor') return null;
-  const id = new URLSearchParams(query).get('project');
-  return id && Object.hasOwn(projectStories, id) ? id : null;
+  const params = new URLSearchParams(query);
+  const project = params.get('project');
+  const id = project && Object.hasOwn(projectStories, project) ? project : null;
+  return { id, resume: !id && params.get('resume') === '1' };
 }
 
 export default function OrderExperience(_props: { onNavigate: (section: string, data?: any) => void }) {
@@ -99,11 +101,8 @@ export default function OrderExperience(_props: { onNavigate: (section: string, 
   const [annual, setAnnual] = useState(false);
   const [referenceProject, setReferenceProject] = useState<string | null>(null);
   const [pendingReference, setPendingReference] = useState<string | null>(null);
-  const [projectRequest, setProjectRequest] = useState<{ id: string } | null>(() => {
-    const id = projectFromHash();
-    return id ? { id } : null;
-  });
-  const handledProjectRequest = useRef<{ id: string } | null>(null);
+  const [orderRoute, setOrderRoute] = useState(orderRouteFromHash);
+  const handledRoute = useRef<ReturnType<typeof orderRouteFromHash>>(null);
   const [notice, setNotice] = useState('');
   const [exchangeRate, setExchangeRate] = useState<ExchangeRate | null>(null);
   const [rateStatus, setRateStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -121,30 +120,15 @@ export default function OrderExperience(_props: { onNavigate: (section: string, 
   // The order tab stays mounted across navigation, so receive subsequent links too.
   useEffect(() => {
     const read = () => {
-      const id = projectFromHash();
-      // The reference dialog is portaled to document.body. Dismiss it when leaving its link.
+      // These controls are portaled to the body and would outlive the hidden tab.
+      setInfo(null);
+      setPendingTemplate(null);
       setPendingReference(null);
-      setProjectRequest(id ? { id } : null);
+      setOrderRoute(orderRouteFromHash());
     };
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
-  useEffect(() => {
-    if (!draft.ready || draft.pendingDraft || !projectRequest || handledProjectRequest.current === projectRequest) return;
-    handledProjectRequest.current = projectRequest;
-    const id = projectRequest.id;
-    if (referenceProject === id) return;
-    if (templateId || projectName || extras.length || planId || annual) {
-      setPendingReference(id);
-      return;
-    }
-    setReferenceProject(id);
-    const direction = projectDirections[id];
-    if (direction) {
-      setTemplateId(direction.templateId);
-      setStoreCategory(direction.category ?? null);
-    }
-  }, [draft.ready, draft.pendingDraft, projectRequest, templateId, projectName, extras, planId, annual, referenceProject]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
   useEffect(() => {
@@ -166,24 +150,54 @@ export default function OrderExperience(_props: { onNavigate: (section: string, 
     const interval = window.setInterval(refresh, 5 * 60 * 1000);
     return () => { controller.abort(); window.clearInterval(interval); };
   }, []);
-  const template = appTemplatesBase.find((item) => item.id === templateId);
+  const { template, includedIds, selectedExtras, extraTotal, total } = useMemo(
+    () => getOrderSelection(templateId, extras), [templateId, extras],
+  );
   const selectedCategory = templateId === 'ecommerce-basic' ? storeCategories.find((item) => item.id === storeCategory) : undefined;
   const directionLabel = selectedCategory ? (ru ? selectedCategory.fullRu : selectedCategory.fullEn) : templateId === 'restaurant' ? (ru ? 'Ресторан и доставка' : 'Restaurant and delivery') : template ? t(template.nameKey) : '';
   const selectedArt = selectedCategory?.image || (template ? templateShowcaseArt[template.id] || art[template.id] : '');
   const plan = subscriptionPlansBase.find((item) => item.id === planId);
-  const includedIds = useMemo(() => new Set([
-    ...availableFeaturesBase.filter((feature) => feature.included).map((feature) => feature.id),
-    ...(template?.features || []),
-  ]), [template]);
-  const selectedExtras = availableFeaturesBase.filter((feature) => extras.includes(feature.id) && !includedIds.has(feature.id));
-  const extraTotal = selectedExtras.reduce((sum, feature) => sum + feature.price, 0);
-  const total = (template?.estimatedPrice || 0) + extraTotal;
 
   const moveTo = useCallback((next: number) => {
     setNotice('');
     setStep(next);
     document.getElementById('root')?.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
+
+  const applyDraft = useCallback((saved: OrderDraft) => {
+    setTemplateId(saved.templateId);
+    setStoreCategory(saved.storeCategory);
+    setExtras(saved.extras);
+    setProjectName(saved.projectName);
+    setPlanId(saved.planId);
+    setAnnual(saved.annual);
+    setReferenceProject(saved.referenceProject ?? null);
+    moveTo(saved.step);
+  }, [moveTo]);
+
+  useEffect(() => {
+    if (!draft.ready || !orderRoute || handledRoute.current === orderRoute) return;
+    if (orderRoute.resume) {
+      handledRoute.current = orderRoute;
+      // The user explicitly chose the saved estimate in the profile.
+      if (draft.storageAvailable) draft.restoreDraft(applyDraft, readSavedOrderDraft());
+      return;
+    }
+    if (draft.pendingDraft) return;
+    handledRoute.current = orderRoute;
+    const { id } = orderRoute;
+    if (!id || referenceProject === id) return;
+    if (templateId || projectName || extras.length || planId || annual) {
+      setPendingReference(id);
+      return;
+    }
+    setReferenceProject(id);
+    const direction = projectDirections[id];
+    if (direction) {
+      setTemplateId(direction.templateId);
+      setStoreCategory(direction.category ?? null);
+    }
+  }, [draft.ready, draft.pendingDraft, draft.storageAvailable, draft.restoreDraft, applyDraft, orderRoute, templateId, projectName, extras, planId, annual, referenceProject]);
 
   const applyTemplate = (item: Template, category: StoreCategoryId | null = null) => {
     if (templateId !== item.id) setExtras([]);
@@ -254,7 +268,7 @@ export default function OrderExperience(_props: { onNavigate: (section: string, 
     }
   }, [step, info]);
 
-  if (!draft.ready) return <OrderSkeleton label={ru ? 'Загрузка страницы заказа' : 'Loading order page'} />;
+  if (!draft.ready || (orderRoute?.resume && draft.pendingDraft)) return <OrderSkeleton label={ru ? 'Загрузка страницы заказа' : 'Loading order page'} />;
 
   const infoTemplate = info?.kind === 'template' ? appTemplatesBase.find((item) => item.id === info.id) : undefined;
   const infoFeature = info?.kind === 'feature' ? availableFeaturesBase.find((item) => item.id === info.id) : undefined;
@@ -341,7 +355,7 @@ export default function OrderExperience(_props: { onNavigate: (section: string, 
         onClose={() => setInfo(null)}
         onAction={() => { if (infoTemplate) chooseTemplate(infoTemplate, info.storeCategory ?? null); if (infoFeature && !infoIncluded) toggleFeature(infoFeature.id); if (infoPlan) setPlanId(infoPlan.id); }}
       />}
-      {draft.pendingDraft && <OrderDecisionDialog testId="order-draft-dialog" title={ru ? 'Продолжить заказ?' : 'Continue your order?'} description={ru ? 'На этом устройстве сохранён черновик. Он хранится здесь до 30 дней и не отправляется автоматически.' : 'A draft is saved on this device for up to 30 days. It is not sent automatically.'} primary={ru ? 'Восстановить' : 'Restore'} secondary={ru ? 'Начать заново' : 'Start over'} onPrimary={() => draft.restoreDraft((saved) => { setTemplateId(saved.templateId); setStoreCategory(saved.storeCategory); setExtras(saved.extras); setProjectName(saved.projectName); setPlanId(saved.planId); setAnnual(saved.annual); setReferenceProject(saved.referenceProject ?? null); moveTo(saved.step); })} onSecondary={() => draft.startNew(() => { setTemplateId(null); setStoreCategory(null); setExtras([]); setProjectName(''); setPlanId(null); setAnnual(false); setReferenceProject(null); moveTo(1); })} />}
+      {orderRoute && draft.pendingDraft && <OrderDecisionDialog testId="order-draft-dialog" title={ru ? 'Продолжить заказ?' : 'Continue your order?'} description={ru ? 'На этом устройстве сохранён черновик. Он хранится здесь до 30 дней и не отправляется автоматически.' : 'A draft is saved on this device for up to 30 days. It is not sent automatically.'} primary={ru ? 'Восстановить' : 'Restore'} secondary={ru ? 'Начать заново' : 'Start over'} onPrimary={() => draft.restoreDraft(applyDraft)} onSecondary={() => draft.startNew(() => { setTemplateId(null); setStoreCategory(null); setExtras([]); setProjectName(''); setPlanId(null); setAnnual(false); setReferenceProject(null); moveTo(1); })} />}
       {pendingReference && !draft.pendingDraft && <OrderDecisionDialog testId="order-reference-dialog"
         title={ru ? 'Добавить проект как ориентир?' : 'Add this project as a reference?'}
         description={ru ? `Вы уже начали заказ. Добавить «${projectStories[pendingReference].title[0]}» как ориентир? Выбранное направление и функции сохранятся.` : `You already have an order in progress. Add “${projectStories[pendingReference].title[1]}” as a reference? Your selected direction and features will remain.`}

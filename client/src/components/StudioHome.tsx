@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { demoShareIdFromStartParam, canonicalDemoShareId, type DemoShareId } from '@shared/demoShare';
+import type { DemoShareId } from '@shared/demoShare';
+import { selectProject, useHomeInterest } from './profileInterest';
 import { useLanguage } from '../contexts/LanguageContext';
-import { useViewedDemos } from '../hooks/useTelegramStorage';
+import { addViewedDemo } from '../lib/telegramStorage';
 import './StudioHome.css';
 import HomeDemo from './HomeDemo';
 import HomeStory from './HomeStory';
@@ -12,32 +12,21 @@ interface Props {
   onOpenDemo: (id: string) => void;
 }
 
-// Preserve the context of a shared project after the visitor closes its live demo.
-function initialChoice() {
-  const params = new URLSearchParams(location.search);
-  const tg = new URLSearchParams(window.Telegram?.WebApp?.initData || '');
-  const start = tg.get('start_param') || params.get('tgWebAppStartParam') || '';
-  const linked = demoShareIdFromStartParam(start)
-    || canonicalDemoShareId(start.startsWith('home_') ? start.slice(5) : params.get('show') || '');
-  return { id: linked || tour[0], picked: !!linked };
-}
-
 export default function StudioHome({ onNavigate, onOpenDemo }: Props) {
   const { language } = useLanguage();
-  const { markAsViewed } = useViewedDemos();
   const lang = language === 'ru' ? 0 : 1;
-  const [choice, setChoice] = useState(initialChoice);
-  const selected = byId(choice.id);
+  const { recent, pickerKey } = useHomeInterest();
+  const selected = byId(recent ?? tour[0]);
 
-  const select = (id: DemoShareId) => setChoice({ id, picked: true });
+  const select = (id: DemoShareId) => selectProject(id, true);
   const openDemo = (id: DemoShareId) => {
     select(id);
-    markAsViewed(id);
+    void addViewedDemo(id).catch(() => { /* History is optional in restricted webviews. */ });
     onOpenDemo(id);
   };
   return <main className="studio-home" data-testid="home-page">
     <div className="studio-home__inner">
-      <HomeDemo entry={selected} picked={choice.picked} lang={lang} select={select} openDemo={openDemo} />
+      <HomeDemo key={pickerKey} entry={selected} picked={!!recent} lang={lang} select={select} openDemo={openDemo} />
       <HomeStory key={selected.id} entry={selected} lang={lang} openDemo={openDemo} navigate={onNavigate} />
     </div>
   </main>;

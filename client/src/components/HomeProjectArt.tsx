@@ -23,14 +23,14 @@ export function HomeProjectArt({ entry, lang, priority = false, small = false }:
 
   // The archived furniture collage uses the old storefront. Frame the current Sofas screen instead.
   if (entry.id === 'furniture-studio') {
-    return <span aria-hidden="true" className="ha-art ha-furniture">
+    return <span data-layout-transform="" aria-hidden="true" className="ha-art ha-furniture">
       <span className="ha-device" data-layout-transform="">
         <img {...common} src={src} width="390" height="844" fetchPriority={priority ? 'high' : 'auto'} />
       </span>
     </span>;
   }
 
-  return <span aria-hidden="true" data-art={entry.id} className={'ha-art ' + (file ? 'ha-editorial' : 'ha-showcase')}>
+  return <span data-layout-transform="" aria-hidden="true" data-art={entry.id} className={'ha-art ' + (file ? 'ha-editorial' : 'ha-showcase')}>
     <img {...common} className="ha-cover" data-layout-transform="" src={src}
       width={file ? 640 : 612} height={file ? 960 : 816}
       fetchPriority={priority ? 'high' : small ? 'low' : 'auto'}
